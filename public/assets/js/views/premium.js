@@ -17,6 +17,7 @@ import { isPremium, onPremiumChange, openPremium, premium, refreshPremium, requi
 import { currentUser } from '../core/sync.js';
 import { confirmDialog, promptForm, toast } from '../core/ui.js';
 import { $, cssVar, esc, fmt, fmtInt, todayISO } from '../core/utils.js';
+import { initTools, renderTools, toolCards } from './pro-tools.js';
 
 const WHT = 0.15; // withholding tax on dividends (final tax)
 const rs = (n) => `Rs ${fmt(n)}`;
@@ -133,8 +134,14 @@ function periodOptions() {
 }
 
 function skeleton() {
+  const more = toolCards();
   $('#proRoot').innerHTML = `
     <div class="pro-hero" id="proHero"></div>
+    <nav class="ins-jump" aria-label="Jump to a Premium tool">
+      <a href="#proPortfolios">📁 Portfolios</a><a href="#proAlerts">🔔 Alerts</a><a href="#proCal">🗓️ Dividend calendar</a>
+      <a href="#proXirr">💹 True return</a><a href="#proRisk">🛡️ Risk</a><a href="#proReport">🧾 Tax report</a><a href="#proHistory">📈 P&amp;L history</a>
+      <a href="#proNote">📥 Contract notes</a><a href="#proCmp">⚖️ Compare</a><a href="#proCa">🔁 Bonus &amp; splits</a><a href="#proShare">🔗 Share</a><a href="#proMail">✉️ Monthly e-mail</a><a href="#proExport">📊 Excel</a>
+    </nav>
     <div class="pro-grid">
       ${box('proPortfolios', '📁', 'Portfolios', `Keep separate portfolios for yourself, family or a company (up to ${MAX_PORTFOLIOS}). Every tab shows the one you open.`, `
         <div id="pfList" class="pf-list"></div>
@@ -149,6 +156,7 @@ function skeleton() {
         </form>
         <div id="paList"></div>
         <div class="row-inline wrap-gap" style="margin:10px 0 0"><button class="btn ghost sm" type="button" id="paNotify"></button></div>`)}
+      ${more.early}
       ${box('proReport', '🧾', 'Yearly tax & dividend report', 'Dividends received with 15% WHT, realized profit and fees for one year. Ready for your records or your accountant.', `
         <div class="pro-form">
           <label>Period<select id="rpPeriod" class="select">${periodOptions()}</select></label>
@@ -162,6 +170,7 @@ function skeleton() {
       ${box('proHistory', '📈', 'P&L history', 'Realized profit and dividends (after WHT) for the last 5 years, plus results by share and by sector.', `
         <div class="pro-chart"><canvas id="phChart" aria-label="Realized profit and dividends by year"></canvas></div>
         <div id="phOut"></div>`)}
+      ${more.late}
       ${box('proExport', '📊', 'Full Excel export', 'One workbook with every portfolio: holdings, transactions, dividends and price alerts.', `
         <button class="btn primary" type="button" id="xlAll">↓ Download Excel workbook</button>`)}
     </div>
@@ -351,6 +360,7 @@ function render() {
   renderAlerts();
   renderReport();
   renderHistory();
+  renderTools();
 }
 
 /* =====================================================================
@@ -533,6 +543,13 @@ export function init() {
   $('#rpPrint').addEventListener('click', printReport);
   $('#rpXlsx').addEventListener('click', reportXlsx);
   $('#xlAll').addEventListener('click', exportAll);
+  initTools();
+  $('#proRoot .ins-jump').addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#pro"]');
+    if (!a) return;
+    e.preventDefault();
+    document.querySelector(a.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 }
 
 export function show() {

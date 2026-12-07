@@ -203,3 +203,73 @@ test('data: portfolios and price alerts are stored', async () => {
   assert.equal(g.data.priceAlerts.length, 1);
   assert.equal(g.data.activePortfolio, 'p1');
 });
+
+import { buildMonthly, renderMonthly, previousMonth } from '../lib/monthly.js';
+
+test('premium share link: create, view read-only, hide amounts, revoke, expires with premium', async () => {
+  process.env.ADMIN_EMAILS = 'boss@example.com';
+  const { cookie: uc, body: ub } = await signUp('sharer@example.com');
+  await handleData(req('PUT', {}, { data: { holdings: [{ name: 'JKH.N0000', balance: 100, avgPrice: 20, totalCost: 2000 }, { name: 'COMB.N0000', balance: 10, avgPrice: 100, totalCost: 1000 }] }, baseUpdatedAt: 0 }, uc));
+  assert.equal((await prem('share-create', { portfolioId: 'main' }, uc)).status, 403, 'needs premium');
+  const { cookie: oc } = await signUp('boss@example.com');
+  await prem('grant', { userId: ub.user.id, months: 1 }, oc);
+  const link = parse(await prem('share-create', { portfolioId: 'main' }, uc));
+  const view = parse(await handlePremium(req('GET', { action: 'shared', t: link.token })));
+  assert.equal(view.holdings.length, 2);
+  assert.equal(view.holdings[0].balance, 100);
+  assert.equal(JSON.stringify(view).includes('sharer@example.com'), false, 'no e-mail leaks');
+  const hidden = parse(await prem('share-create', { portfolioId: 'main', hide: true }, uc));
+  const hv = parse(await handlePremium(req('GET', { action: 'shared', t: hidden.token })));
+  assert.equal(hv.holdings[0].balance, undefined);
+  assert.ok(Math.abs(hv.holdings[0].weight - 2 / 3) < 1e-9);
+  assert.equal(parse(await prem('share-list', null, uc, 'GET')).links.length, 2);
+  await prem('grant', { userId: ub.user.id, revoke: true }, oc);
+  assert.equal((await handlePremium(req('GET', { action: 'shared', t: link.token }))).status, 410);
+  await prem('grant', { userId: ub.user.id, months: 1 }, oc);
+  await prem('share-revoke', { token: link.token }, uc);
+  assert.equal((await handlePremium(req('GET', { action: 'shared', t: link.token }))).status, 404);
+  delete process.env.ADMIN_EMAILS;
+});
+
+test('monthly report: month maths, dividends on XD qty, realized, value change', () => {
+  assert.equal(previousMonth('2026-01-05'), '2025-12');
+  assert.equal(previousMonth('2026-12-02'), '2026-11');
+  const data = {
+    holdings: [{ name: 'JKH.N0000', balance: 1000, avgPrice: 20, totalCost: 20000, tradedPrice: 22 }],
+    transactions: [
+      { type: 'buy', symbol: 'JKH.N0000', qty: 1500, price: 20, net: 30000, fee: 300, date: '2026-10-01' },
+      { type: 'sell', symbol: 'JKH.N0000', qty: 500, price: 24, net: 11900, fee: 130, realized: 1800, date: '2026-11-20' },
+    ],
+    divEvents: [{ symbol: 'JKH', dps: 1, xd: '2026-11-10', pay: '2026-11-25', status: 'Paid' }],
+    valueSnaps: [{ day: '2026-10-31', mv: 30000 }, { day: '2026-11-28', mv: 33000 }],
+  };
+  const r = buildMonthly(data, { prices: { 'JKH.N0000': { price: 23 } } }, '2026-11');
+  assert.equal(r.realized, 1800);
+  assert.equal(r.div.gross, 1500);
+  assert.equal(r.div.net, 1275);
+  assert.equal(r.value.change, 3000);
+  assert.equal(r.now.mv, 23000);
+  const m = renderMonthly({ name: 'Nimal', r, site: 'https://x.test' });
+  assert.match(m.subject, /November 2026/);
+  assert.match(m.html, /Dividends received/);
+});
+
+import { parseContractNote } from '../lib/premium.js';
+
+test('contract note: bought and sold notes (Bartleet layout, strings in any order)', () => {
+  const head = ['Security', 'Rate', 'Account No', 'by order and for account of the above-named', 'COMPANY (PVT) LTD', '2026/11/06', 'ACC-1/00'];
+  const buy = parseContractNote([...head, 'Bought', 'Buyer', '2026/11/10', 'Settlement Date', 'Transaction Date', 'Contract No',
+    '20261032399', 'DIPD.N0000', '150,000', '63.00', '6,804.00', '7,938.00', '1,134.00', '28,350.00', '60,480.00', '9,555,840.00', '9,450,000.00', '0.00', '1,134.00',
+    'PageTotal', '9,555,840.00', 'SOME SECURITIES (PVT) LTD', 'BOUGHT', 'Note']);
+  assert.equal(buy.type, 'buy');
+  assert.equal(buy.date, '2026-11-06');
+  assert.equal(buy.settlement, '2026-11-10');
+  assert.deepEqual(buy.trades.map((t) => [t.symbol, t.qty, t.price, t.net, t.fee]), [['DIPD.N0000', 150000, 63, 9555840, 105840]]);
+  const sell = parseContractNote([...head, 'Sold', 'Seller', '2026/11/10', 'Settlement Date', 'Contract No',
+    '20261035160', 'TAP.N0000', '1,370', '29.90', '29.49', '34.41', '4.92', '122.89', '262.16', '40,504.21', '40,963.00', '0.00', '4.92',
+    '20261033819', 'PLC.N0000', '15,000', '19.00', '205.20', '239.40', '34.20', '855.00', '1,824.00', '281,808.00', '285,000.00', '0.00', '34.20',
+    'SOLD', 'Note']);
+  assert.equal(sell.type, 'sell');
+  assert.deepEqual(sell.trades.map((t) => [t.symbol, t.qty, t.net]), [['TAP.N0000', 1370, 40504.21], ['PLC.N0000', 15000, 281808]]);
+  assert.throws(() => parseContractNote(['hello', 'world']));
+});

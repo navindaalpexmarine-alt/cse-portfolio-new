@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shared portfolio · SL Market Watch</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B0F14">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="assets/css/legal.css">
+<script src="assets/js/theme-init.js"></script>
+<style>
+.sh-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.sh-sum .card .value{font-size:18px}
+</style>
+</head>
+<body class="legal-page">
+<header class="legal-header">
+  <div class="wrap legal-header-inner">
+    <a class="brand" href="./">
+      <img src="assets/icons/icon-192.png" width="36" height="36" alt="" class="brand-icon">
+      <span><span class="brand-title">SL Market Watch</span><span class="brand-sub">Shared portfolio (read-only)</span></span>
+    </a>
+    <nav class="legal-nav" aria-label="Pages"><a href="./">Open the app</a></nav>
+  </div>
+</header>
+<main id="main" class="wrap" style="padding-top:20px;padding-bottom:40px">
+  <h1 id="shTitle" style="font-family:var(--font-display);font-size:26px;margin:0 0 4px">Shared portfolio</h1>
+  <p class="hint" id="shSub">Loading…</p>
+  <div class="sh-sum" id="shSum"></div>
+  <div class="panel" style="padding:0;overflow:hidden">
+    <div class="table-wrap"><table class="data-table"><thead id="shHead"></thead><tbody id="shBody"></tbody></table></div>
+  </div>
+  <p class="hint" style="margin-top:14px">Read-only view shared by the portfolio owner. Prices from the CSE, may be delayed. Information only, not investment advice.
+  Want your own free tracker? <a href="./">Open SL Market Watch</a>.</p>
+</main>
+<script type="module" src="assets/js/share.js?v=20261207a"></script>
+</body>
+</html>

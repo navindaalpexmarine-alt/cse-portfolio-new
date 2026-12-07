@@ -652,7 +652,7 @@ function payoutMonths(sym, typical) {
 }
 
 /** Confirmed (Event log, not yet paid) + estimated payments for the next 12 months. */
-function buildForecast() {
+export function buildForecast() {
   const today = startOfToday();
   const horizon = new Date(today);
   horizon.setMonth(horizon.getMonth() + 12);
