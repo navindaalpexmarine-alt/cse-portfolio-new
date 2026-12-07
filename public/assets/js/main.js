@@ -19,6 +19,8 @@ import { initSettings } from './views/settings.js';
 import { initChatbot } from './views/chatbot.js';
 import { initHowTo } from './core/howto.js';
 import { initFeedback, setFeedbackUser } from './core/feedback.js';
+import { initInstall } from './core/install.js';
+import { initSupport } from './core/support.js';
 import { startVisits } from './core/visits.js';
 
 import portfolio from './views/portfolio.js';
@@ -247,6 +249,16 @@ async function start() {
   $('#themeBtn').addEventListener('click', toggleTheme);
   initHowTo(); // "Watch how it works" works on the sign-in screen too
   initFeedback();
+  initInstall();
+  initSupport();
+  // Landing "Create a free account" button: open sign-up.
+  document.addEventListener('click', async (e) => {
+    if (!e.target.closest('[data-signup]')) return;
+    e.preventDefault();
+    const p = window.__csePromptSignIn?.();
+    setTimeout(() => document.querySelector('[data-auth-tab="register"]')?.click(), 60);
+    await p;
+  });
 
   // Offline support + installable app (PWA). Not available on file:// or plain http (except localhost).
   if ('serviceWorker' in navigator && window.isSecureContext) {

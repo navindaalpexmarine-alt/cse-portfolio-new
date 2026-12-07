@@ -48,6 +48,8 @@
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></symbol>
     <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
     <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2V16h5v-.2c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z"/></symbol>
     <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
@@ -151,6 +153,9 @@
       </span>
     </div>
     <div class="header-icons">
+      <button class="icon-btn install-btn" type="button" data-install hidden aria-label="Install app" title="Install app">
+        <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span class="install-label">Install</span>
+      </button>
       <button class="icon-btn account-btn" id="accountBtn" type="button" aria-label="Account and settings" data-sync="ok">
         <span id="accountInitial" aria-hidden="true">?</span>
       </button>
@@ -666,66 +671,97 @@
   </div>
 </dialog>
 
-  <section class="auth-about wrap" id="aboutApp" aria-labelledby="aboutAppTitle">
-  <h1 id="aboutAppTitle">A free share tracker for Colombo Stock Exchange investors</h1>
-  <p>SL Market Watch shows what your Sri Lankan shares are worth right now, how much you have made or lost after brokerage costs, and the exact price you need to sell at to break even. It works in any browser on your phone or laptop, with nothing to install.</p>
+<section class="landing wrap" id="aboutApp" aria-labelledby="aboutAppTitle">
+  <div class="lp-hero">
+    <div class="lp-hero-text">
+      <span class="lp-kicker">Free · No app store needed · Sri Lanka</span>
+      <h1 id="aboutAppTitle">Know what your CSE shares are really worth</h1>
+      <p>SL Market Watch shows your Sri Lankan shares at today’s prices, your real profit or loss after brokerage costs, and the exact price you need to sell at to break even. On your phone or your computer.</p>
+      <div class="lp-cta">
+        <button class="btn primary" type="button" data-signup>Create a free account</button>
+        <button class="btn" type="button" data-install-help><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>Install the app</button>
+        <button class="btn ghost" type="button" data-watch-video><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>Watch how it works</button>
+      </div>
+    </div>
+    <ul class="lp-stats" aria-label="At a glance">
+      <li><b>1.12%</b><span>fees included in every figure</span></li>
+      <li><b>16</b><span>free guides for CSE investors</span></li>
+      <li><b>Daily</b><span>market close summary</span></li>
+    </ul>
+  </div>
 
-  <h2>What you can do</h2>
-  <ul class="about-grid">
-    <li><b>Live prices and profit/loss.</b> Prices refresh during market hours. See today's change, total gain or loss, and your portfolio value.</li>
-    <li><b>Break-even sell price.</b> The price that covers your buying cost plus the selling commission, so you know when a sale actually makes money.</li>
-    <li><b>Buy/sell calculator.</b> Work out the full cost of a trade, with the combined broker, CSE, SEC and CDS commission, before you place the order.</li>
-    <li><b>Dividends and XD dates.</b> Upcoming ex-dividend dates for shares you hold, dividend yield on your cost, and income received.</li>
-    <li><b>News for your shares.</b> CSE announcements and financial reports for the companies you own, with new ones highlighted.</li>
-    <li><b>Fundamentals and charts.</b> Company data, market movers, world markets, and technical charts with moving averages and RSI.</li>
-    <li><b>Import from your broker.</b> Upload the portfolio Excel file from ATrad instead of typing every holding.</li>
-    <li><b>Daily email.</b> A short summary after the market closes: the ASPI, your portfolio's day, and coming XD dates.</li>
+  <h2 class="lp-h2">Everything in one place</h2>
+  <ul class="lp-features">
+      <li><svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="14 7 21 7 21 14"/></svg><h3>Live prices & real profit</h3><p>Your portfolio value and gain or loss after the 1.12% buy and sell costs, refreshed during market hours.</p></li>
+      <li><svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M5 20h14"/><path d="M6 8h12"/><path d="M6 8l-3 6a3 3 0 0 0 6 0z"/><path d="M18 8l-3 6a3 3 0 0 0 6 0z"/></svg><h3>Break-even sell price</h3><p>For every holding, the price you must sell at to get back everything you paid.</p></li>
+      <li><svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg><h3>Buy/sell calculator</h3><p>The full cost of a trade, with broker, CSE, SEC and CDS fees, before you place the order.</p></li>
+      <li><svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><h3>Dividends & XD dates</h3><p>Coming ex-dividend dates for your shares, yield on your cost and income received.</p></li>
+      <li><svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg><h3>News for your shares</h3><p>CSE announcements, financial results and local media, with your holdings highlighted.</p></li>
+      <li><svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></svg><h3>Market close & world markets</h3><p>A plain-English summary of every trading day, and the CSE next to India, the US and London.</p></li>
+      <li><svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5"/><path d="M7 10l5-5 5 5"/><path d="M5 20h14"/></svg><h3>Import from ATrad</h3><p>Upload your broker’s portfolio Excel file instead of typing every holding.</p></li>
+      <li><svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><h3>Daily email</h3><p>A short summary after the close: the ASPI, your portfolio’s day and coming XD dates.</p></li>
   </ul>
 
-  <h2>How it works</h2>
-  <ol>
-    <li>Create a free account with your email, or continue without one to try the calculator, news and guides.</li>
-    <li>Add your holdings: share symbol, quantity and average price, or import your broker's Excel file.</li>
-    <li>Open the app any time to see your up-to-date value, profit or loss, and the dates that matter.</li>
+  <h2 class="lp-h2">How it works</h2>
+  <ol class="lp-steps">
+    <li><span>1</span><h3>Create a free account</h3><p>Or continue as a guest to try the calculator, news and guides.</p></li>
+    <li><span>2</span><h3>Add your shares</h3><p>Symbol, quantity and average price, or upload your ATrad Excel file.</p></li>
+    <li><span>3</span><h3>Check in any time</h3><p>Today’s value, profit or loss and the dates that matter, on any device.</p></li>
   </ol>
 
-  <h2>Questions</h2>
-  <details><summary>Is it free?</summary><p>Yes. All features are free. The site may show ads in the future to cover running costs.</p></details>
-  <details><summary>Does it connect to my broker or CDS account?</summary><p>No. It never asks for your broker login. You enter your holdings yourself (or upload your broker's Excel export), so it can only show information, never trade.</p></details>
-  <details><summary>Where do the prices come from?</summary><p>From the Colombo Stock Exchange's public market data. Prices can be delayed, so always confirm with your broker before you trade.</p></details>
-  <details><summary>Does it tell me what to buy or sell?</summary><p>No. It shows facts and calculations about your own holdings. It does not give investment advice or price targets.</p></details>
-  <details><summary>Is my portfolio private?</summary><p>Your holdings are linked to your account and are never shown to anyone else. See the <a href="privacy">privacy policy</a>.</p></details>
-
-  <h2>Learn more</h2>
-  <p class="about-links">
-    <a href="market">Daily market close summaries</a> ·
-    <a href="guides/">Beginner guides to investing on the CSE</a> ·
-    <a href="https://whatsapp.com/channel/0029Vb9Fn5V5kg7CmUkexe2t" target="_blank" rel="noopener">WhatsApp channel</a> ·
-      <a href="https://www.facebook.com/profile.php?id=61596370362838" target="_blank" rel="noopener">Facebook</a> ·
-      <a href="https://www.linkedin.com/company/sl-market-watch/" target="_blank" rel="noopener">LinkedIn</a> ·
-    <a href="about">About this site</a>
-  </p>
-  <p class="t-muted about-small">Not affiliated with the Colombo Stock Exchange. Not investment advice.</p>
+  <h2 class="lp-h2">Questions</h2>
+  <div class="lp-faq">
+      <details><summary>Is it free?</summary><p>Yes, every feature is free. If you find it useful you can <button class="link-btn" type="button" data-support>support the site</button>.</p></details>
+      <details><summary>Does it connect to my broker or CDS account?</summary><p>No. It never asks for your broker login. You enter your holdings (or upload your broker’s Excel file), so it can only show information, never trade.</p></details>
+      <details><summary>Where do the prices come from?</summary><p>From the Colombo Stock Exchange’s public market data. Prices can be delayed, so confirm with your broker before you trade.</p></details>
+      <details><summary>Does it tell me what to buy or sell?</summary><p>No. It shows facts and calculations about your own holdings. It gives no investment advice or price targets.</p></details>
+      <details><summary>Is my portfolio private?</summary><p>Your holdings are linked to your account and never shown to anyone else. See the <a href="privacy">privacy policy</a>.</p></details>
+      <details><summary>Can I use it like an app?</summary><p>Yes. Tap <button class="link-btn" type="button" data-install-help>Install app</button> to add it to your phone’s home screen or your computer, with no app store needed.</p></details>
+  </div>
 </section>
 
-<footer class="app-footer">
-  <div class="wrap">
-    <p><b>Not investment advice.</b> Signals are rule-based hints; always confirm with the CSE and your broker.
-      Data: Colombo Stock Exchange, Google News, TradingView. Your portfolio is saved privately to your account.</p>
-    <p class="footer-links">
-      <button class="link-btn" type="button" id="helpBtn">Keyboard shortcuts (?)</button> ·
-      <button class="link-btn fb-link" type="button" data-feedback>Feedback</button> ·
-      <button class="link-btn" type="button" data-open-settings>Backup &amp; settings</button> ·
-      <a class="wa-link" href="https://whatsapp.com/channel/0029Vb9Fn5V5kg7CmUkexe2t" target="_blank" rel="noopener">WhatsApp channel</a> ·
-      <a href="https://www.facebook.com/profile.php?id=61596370362838" target="_blank" rel="noopener">Facebook</a> ·
-      <a href="https://www.linkedin.com/company/sl-market-watch/" target="_blank" rel="noopener">LinkedIn</a> ·
-      <a href="market">Market close</a> ·
-      <a href="guides/">Guides</a> ·
-      <a href="about.html">About</a> ·
-      <a href="privacy.html">Privacy</a> ·
-      <a href="contact.html">Contact</a> ·
-      <a href="terms.html">Terms</a> ·
-      <span id="appVersion">v3.0</span>
+<footer class="site-footer">
+  <div class="wrap sf-grid">
+    <div class="sf-brand">
+      <a class="sf-logo" href="/"><img src="/assets/icons/icon.svg" alt="" width="34" height="34"><span><b>SL</b> Market Watch</span></a>
+      <p>Free share tracker and daily market summary for people who invest on the Colombo Stock Exchange.</p>
+      <div class="sf-actions"><button class="sf-btn sf-support" type="button" data-support><svg class="sf-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Support us</span></button><button class="sf-btn" type="button" data-install hidden><svg class="sf-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg><span>Install app</span></button></div>
+    </div>
+    <nav class="sf-col" aria-label="App">
+      <h2>App</h2>
+      <a href="/#portfolio">Portfolio tracker</a>
+      <a href="/#calc">Buy/sell calculator</a>
+      <a href="/#div">Dividends &amp; XD dates</a>
+      <a href="/#fund">Fundamentals &amp; world markets</a>
+      <a href="/market">Daily market close</a>
+    </nav>
+    <nav class="sf-col" aria-label="Learn">
+      <h2>Learn</h2>
+      <a href="/guides/">All guides</a>
+      <a href="/guides/how-to-start-investing-cse">Start investing</a>
+      <a href="/guides/cse-commission-explained">Fees &amp; commission</a>
+      <a href="/guides/break-even-sell-price">Break-even price</a>
+      <a href="/guides/dividend-tax-sri-lanka">Dividends &amp; tax</a>
+    </nav>
+    <nav class="sf-col" aria-label="Connect">
+      <h2>Connect</h2>
+      <a href="https://whatsapp.com/channel/0029Vb9Fn5V5kg7CmUkexe2t" target="_blank" rel="noopener"><svg class="sf-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>WhatsApp channel</a>
+      <a href="https://www.facebook.com/profile.php?id=61596370362838" target="_blank" rel="noopener"><svg class="sf-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><path d="M16 4.8a3 3 0 0 1 0 6.2"/><path d="M18 14.4c1.6.6 2.6 2.1 3 4.6"/></svg>Facebook</a>
+      <a href="https://www.linkedin.com/company/sl-market-watch/" target="_blank" rel="noopener"><svg class="sf-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/><path d="M3 12h18"/></svg>LinkedIn</a>
+      <a href="/contact"><svg class="sf-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Contact</a>
+      <button class="sf-link" type="button" data-feedback><svg class="sf-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Send feedback</button>
+    </nav>
+  </div>
+  <div class="wrap sf-bottom">
+    <p><b>Not investment advice.</b> Information and calculations only. Data from the Colombo Stock Exchange, news sites and TradingView, and may be delayed. Always confirm with the CSE and your broker. Not affiliated with the Colombo Stock Exchange.</p>
+    <p class="sf-legal">
+      <span>© 2026 SL Market Watch</span>
+      <a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
+      <span class="sf-tools">
+        <button class="link-btn" type="button" id="helpBtn">Keyboard shortcuts (?)</button> ·
+        <button class="link-btn" type="button" data-open-settings>Backup &amp; settings</button> ·
+        <span id="appVersion">v3.0</span>
+      </span>
     </p>
   </div>
 </footer>
@@ -753,6 +789,14 @@
       <div class="row-inline wrap-gap">
         <button class="btn ghost" type="button" id="digestTestBtn">Send me a test email</button>
         <span id="digestHint" class="hint" role="status">Emails go to the address you signed in with. Check your spam folder the first time.</span>
+      </div>
+    </section>
+
+    <section class="dialog-section">
+      <h3>App &amp; support</h3>
+      <div class="row-inline wrap-gap">
+        <button class="btn" type="button" data-install-help><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>Install app</button>
+        <button class="btn" type="button" data-support><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg>Support SL Market Watch</button>
       </div>
     </section>
 
@@ -912,6 +956,47 @@
       <button class="btn primary" type="submit" id="feedbackSend">Send</button>
     </div>
   </form>
+</dialog>
+
+<dialog class="dialog dialog-sm" id="installDialog" aria-labelledby="installTitle">
+  <div class="dialog-body">
+    <div class="dialog-head">
+      <h2 id="installTitle">Install SL Market Watch</h2>
+      <button class="icon-btn" type="button" id="installClose" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <p class="hint" style="margin-top:0">Add it to your home screen or computer. It opens in its own window like an app, with no app store and no download size to worry about.</p>
+    <ol class="install-steps" id="installSteps"></ol>
+  </div>
+</dialog>
+
+<dialog class="dialog dialog-sm" id="supportDialog" aria-labelledby="supportTitle">
+  <div class="dialog-body">
+    <div class="dialog-head">
+      <h2 id="supportTitle">Support SL Market Watch</h2>
+      <button class="icon-btn" type="button" id="supportClose" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <p>SL Market Watch is free and has no ads. Hosting, market data, the daily email and new features all cost money and time. If the app helps you, a small contribution keeps it running and free for everyone. 🙏</p>
+    <div class="support-box" id="supportLinkBox" hidden>
+      <h3>Card or PayPal</h3>
+      <a class="btn primary" id="supportLink" href="#" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><span>Support on Ko-fi</span></a>
+    </div>
+    <div class="support-box" id="supportBankBox" hidden>
+      <h3>Bank transfer (Sri Lanka)</h3>
+      <dl class="support-bank" id="supportBankRows"></dl>
+      <button class="btn" type="button" id="supportCopyAcc">Copy account number</button>
+      <p class="hint">Please add “SLMW” as the reference.</p>
+    </div>
+    <p class="hint" id="supportPaidNone" hidden>Payment options are coming soon. Meanwhile, the free ways below help a lot.</p>
+    <div class="support-box">
+      <h3>Free ways to help</h3>
+      <div class="row-inline wrap-gap">
+        <button class="btn" type="button" id="supportShare">Share with a friend</button>
+        <a class="btn" href="https://whatsapp.com/channel/0029Vb9Fn5V5kg7CmUkexe2t" target="_blank" rel="noopener">Follow on WhatsApp</a>
+        <button class="btn" type="button" data-feedback>Send feedback</button>
+      </div>
+    </div>
+    <p class="hint">Support is a voluntary gift. It does not unlock features and does not include any investment advice.</p>
+  </div>
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
