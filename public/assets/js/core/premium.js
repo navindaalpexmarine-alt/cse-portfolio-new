@@ -105,7 +105,17 @@ async function copy(text, msg) {
 }
 
 /** One line under Settings → App & support. */
+function paintHeader() {
+  const b = $('#premiumBtn');
+  if (!b) return;
+  const on = isPremium();
+  b.classList.toggle('on', on);
+  $('#premiumBtnLabel').textContent = on ? 'Pro ✓' : 'Premium';
+  b.title = on ? 'Premium is active · your Premium tools' : 'Premium tools: more portfolios, alerts, tax report';
+}
+
 function paintSettings() {
+  paintHeader();
   const el = $('#setPremiumState');
   if (!el) return;
   const p = premium();
@@ -118,6 +128,7 @@ export function initPremium() {
   if (!dlg) return;
   paintSettings();
   onPremiumChange(paintSettings);
+  $('#premiumBtn')?.addEventListener('click', () => window.scrollTo({ top: 0 }));
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-premium]');
     if (!el) return;
