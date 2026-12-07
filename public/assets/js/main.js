@@ -21,6 +21,7 @@ import { initHowTo } from './core/howto.js';
 import { initFeedback, setFeedbackUser } from './core/feedback.js';
 import { initInstall } from './core/install.js';
 import { initSupport } from './core/support.js';
+import { initPremium } from './core/premium.js';
 import { startVisits } from './core/visits.js';
 
 import portfolio from './views/portfolio.js';
@@ -32,6 +33,7 @@ import news from './views/news.js';
 import fundamentals from './views/fundamentals.js';
 import technical from './views/technical.js';
 import insights, { startReminders } from './views/insights.js';
+import pro, { initPremiumView } from './views/premium.js';
 
 /* ---------- views ---------- */
 register('portfolio', portfolio);
@@ -43,6 +45,7 @@ register('news', news);
 register('fund', fundamentals);
 register('tech', technical);
 register('insights', insights);
+register('pro', pro);
 
 /* ---------- theme ---------- */
 function setTheme(theme) {
@@ -212,6 +215,8 @@ function boot(user) {
   document.addEventListener('keydown', onKey);
   initSettings();
   initChatbot();
+  initPremium();
+  initPremiumView();
   startReminders(); // XD reminders for your shares (Insights → Alerts)
 
   // Another tab saved changes -> reload so tabs never overwrite each other.

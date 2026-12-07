@@ -310,7 +310,8 @@ function alertsCard() {
     <div class="alert-prefs">
       <label class="ins-check"><input type="checkbox" id="xdRemind" ${state.settings.xdRemind !== false ? 'checked' : ''}> Remind me 2 days before an XD date of my shares</label>
       <button class="btn ghost sm" type="button" id="notifyBtn"></button>
-    </div>`);
+    </div>
+    <p class="hint">These price alerts stay on this device. ⭐ <a href="#pro">Premium alerts</a> sync to all your devices and are listed in your daily email.</p>`);
 }
 
 function notifyLabel() {

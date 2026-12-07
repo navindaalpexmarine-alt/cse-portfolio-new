@@ -307,3 +307,87 @@ $('#adminRows').addEventListener('click', (e) => { const b = e.target.closest('[
 setInterval(() => { if (document.visibilityState === 'visible') { load(); loadFeedback(); } }, 30_000);
 $('#adminRefresh').addEventListener('click', load);
 load();
+
+/* ---------- premium payments ---------- */
+const PLAN_LABEL = { month: '1 month · Rs 300', year: '1 year · Rs 3,000' };
+let premData = null;
+
+async function premCall(action, body) {
+  const res = await fetch(`api/premium?action=${action}`, {
+    method: body ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
+    headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json', 'X-Requested-With': 'cse-portfolio' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || `Request failed (${res.status})`);
+  return data;
+}
+
+const untilTxt = (ms) => (ms ? new Date(ms).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
+
+function renderPremium() {
+  const d = premData;
+  if (!d) return;
+  const badge = $('#premPending');
+  badge.hidden = !d.pending;
+  badge.textContent = d.pending;
+  $('#premSummary').innerHTML = `${d.active} active member${d.active === 1 ? '' : 's'} · ${d.pending} payment${d.pending === 1 ? '' : 's'} to check.`
+    + ' Check your HNB statement for the amount and the <b>SLMW-…</b> reference, then press Approve.';
+  const reqs = d.requests.filter((r) => r.status === 'pending').concat(d.requests.filter((r) => r.status !== 'pending').slice(0, 10));
+  $('#premReqs').innerHTML = reqs.length ? reqs.map((r) => `
+    <article class="fb-item ${r.status === 'pending' ? 'unread' : ''}" data-req="${esc(r.id)}">
+      <div class="fb-top">
+        <span class="fb-kind">${r.status === 'pending' ? '⏳ To check' : r.status === 'approved' ? '✓ Approved' : '✕ Rejected'}</span>
+        <span>${esc(PLAN_LABEL[r.plan] || r.plan)}</span>
+        <span>sent ${esc(ago(r.at))}</span>
+      </div>
+      <p class="fb-msg"><b>${esc(r.name || r.email)}</b> (${esc(r.email)}) paid <b>Rs ${Number(r.amount).toLocaleString('en-LK')}</b> on <b>${esc(r.paidOn)}</b> · reference <b>${esc(r.ref)}</b>${r.note ? `\n${esc(r.note)}` : ''}${r.until ? `\nPremium until ${esc(untilTxt(r.until))}` : ''}</p>
+      ${r.status === 'pending' ? `<div class="fb-actions">
+        <button class="btn primary" type="button" data-prem-ok>Approve (${esc(PLAN_LABEL[r.plan]?.split(' ·')[0] || '')})</button>
+        <button class="btn" type="button" data-prem-no>Not received</button>
+        <a class="btn" href="mailto:${esc(r.email)}?subject=${encodeURIComponent('Your SL Market Watch Premium')}">Email</a>
+      </div>` : ''}
+    </article>`).join('') : '<p class="hint">No payment notices yet. Users send one from Premium → "I\'ve paid".</p>';
+  const now = Date.now();
+  $('#premUsers').innerHTML = d.users.length ? `<div class="table-wrap"><table class="data-table"><thead><tr><th class="left">Account</th><th>Until</th><th></th></tr></thead><tbody>${
+    d.users.map((u) => `<tr><td class="left">${esc(u.name || '')} <span class="hint">${esc(u.email)}</span></td>
+      <td class="${u.until > now ? 't-pos' : 't-muted'}">${esc(untilTxt(u.until))}${u.until > now ? '' : ' (ended)'}</td>
+      <td>${u.until > now ? `<button class="btn" type="button" data-prem-end="${esc(u.id)}">End</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+    : '<p class="hint">No premium members yet.</p>';
+}
+
+async function loadPremium() {
+  try { premData = await premCall('list'); renderPremium(); } catch (e) { $('#premSummary').textContent = e.message; }
+}
+
+$('#premReqs').addEventListener('click', async (e) => {
+  const item = e.target.closest('[data-req]');
+  if (!item) return;
+  const reqId = item.dataset.req;
+  try {
+    if (e.target.closest('[data-prem-ok]')) {
+      const r = await premCall('grant', { reqId });
+      alert(`Premium is on until ${untilTxt(r.until)}.`);
+    } else if (e.target.closest('[data-prem-no]')) {
+      if (!confirm('Mark this payment as not received? Premium will not be activated.')) return;
+      await premCall('grant', { reqId, reject: true });
+    } else return;
+    loadPremium();
+  } catch (err) { alert(err.message); }
+});
+$('#premUsers').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-prem-end]');
+  if (!b || !confirm('End Premium for this account now?')) return;
+  try { await premCall('grant', { userId: b.dataset.premEnd, revoke: true }); loadPremium(); } catch (err) { alert(err.message); }
+});
+$('#premManual').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const r = await premCall('grant', { email: $('#premEmail').value.trim(), months: Number($('#premMonths').value) });
+    alert(`Premium is on until ${untilTxt(r.until)}.`);
+    $('#premEmail').value = '';
+    loadPremium();
+  } catch (err) { alert(err.message); }
+});
+$('#premRefresh').addEventListener('click', loadPremium);
+loadPremium();

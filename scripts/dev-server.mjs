@@ -18,6 +18,8 @@ import { handleNews } from '../lib/news.js';
 import { handleAuth } from '../lib/auth.js';
 import { handleData } from '../lib/userdata.js';
 import { handleChat } from '../lib/chat.js';
+import { handlePremium } from '../lib/premium.js';
+import { handleFeedback } from '../lib/feedback.js';
 import { nodeRequest, paramsFromUrl, privateJson, sendNode } from '../lib/http.js';
 
 const ROOT = resolve(fileURLToPath(new URL('../public', import.meta.url)));
@@ -66,13 +68,13 @@ const server = createServer(async (req, res) => {
   try {
     if (pathname === '/api/cse') sendNode(res, await handleCse(req.method, paramsFromUrl(req.url)));
     else if (pathname === '/api/news') sendNode(res, await handleNews(req.method, paramsFromUrl(req.url)));
-    else if (pathname === '/api/auth' || pathname === '/api/data' || pathname === '/api/chat') {
+    else if (pathname === '/api/auth' || pathname === '/api/data' || pathname === '/api/chat' || pathname === '/api/premium' || pathname === '/api/feedback') {
       let request;
       try { request = await nodeRequest(req); } catch (err) {
         sendNode(res, privateJson(err.status || 400, { error: 'bad_request', message: err.message }));
         return;
       }
-      const fn = pathname === '/api/auth' ? handleAuth : pathname === '/api/chat' ? handleChat : handleData;
+      const fn = { '/api/auth': handleAuth, '/api/chat': handleChat, '/api/premium': handlePremium, '/api/feedback': handleFeedback }[pathname] || handleData;
       sendNode(res, await fn(request));
     }
     else await serveStatic(req, res, pathname);

@@ -10,7 +10,7 @@ export const SUPPORT = {
   link: '',
   linkLabel: 'Support on Ko-fi',
   /** Sri Lankan bank transfer, or null. */
-  bank: null, // { bank: '', name: '', number: '', branch: '' }
+  bank: { bank: 'HNB (Hatton National Bank)', name: 'A D N Dayanjana', number: '085020377790', branch: 'Thalangama' },
 };
 
 const SITE = 'https://cse-portfolio-new.vercel.app/';

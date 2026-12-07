@@ -49,6 +49,7 @@
     <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8-4.3-4.1 5.9-.9z"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
     <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2V16h5v-.2c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z"/></symbol>
     <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
@@ -183,6 +184,7 @@
       <button class="tab" role="tab" id="tab-fund" data-view="fund" aria-controls="view-fund" type="button"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>Fundamentals</button>
       <button class="tab" role="tab" id="tab-tech" data-view="tech" aria-controls="view-tech" type="button"><svg class="ico" aria-hidden="true"><use href="#i-candle"/></svg>Technical</button>
       <button class="tab" role="tab" id="tab-insights" data-view="insights" aria-controls="view-insights" type="button"><svg class="ico" aria-hidden="true"><use href="#i-bulb"/></svg>Insights</button>
+      <button class="tab" role="tab" id="tab-pro" data-view="pro" aria-controls="view-pro" type="button"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg>Premium</button>
     </div>
   </div>
 </nav>
@@ -208,6 +210,7 @@
 
   <!-- ========== PORTFOLIO ========== -->
   <section class="view" id="view-portfolio" role="tabpanel" aria-labelledby="tab-portfolio" hidden>
+    <div class="pf-switch" id="pfSwitch" hidden></div>
     <div class="summary" id="summaryCards"></div>
 
     <div class="panel">
@@ -650,6 +653,10 @@
     </nav>
     <div class="ins-grid" id="insightsRoot"><div class="empty">Loading insights…</div></div>
   </section>
+  <!-- ========== PREMIUM ========== -->
+  <section class="view" id="view-pro" role="tabpanel" aria-labelledby="tab-pro" hidden>
+    <div id="proRoot"><div class="empty">Loading…</div></div>
+  </section>
 </main>
 
 <!-- Phone only: app-style bar at the bottom (the full tab strip stays at the top) -->
@@ -797,7 +804,9 @@
       <div class="row-inline wrap-gap">
         <button class="btn" type="button" data-install-help><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>Install app</button>
         <button class="btn" type="button" data-support><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg>Support SL Market Watch</button>
+        <button class="btn" type="button" data-premium><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg>Premium</button>
       </div>
+      <p class="hint" id="setPremiumState"></p>
     </section>
 
     <section class="dialog-section">
@@ -995,7 +1004,56 @@
         <button class="btn" type="button" data-feedback>Send feedback</button>
       </div>
     </div>
-    <p class="hint">Support is a voluntary gift. It does not unlock features and does not include any investment advice.</p>
+    <p class="hint">Support is a voluntary gift. It does not unlock features and does not include any investment advice. Want extra tools? See <a href="#pro" data-premium>Premium</a>.</p>
+  </div>
+</dialog>
+
+<dialog class="dialog" id="premiumDialog" aria-labelledby="premiumTitle">
+  <div class="dialog-body">
+    <div class="dialog-head">
+      <h2 id="premiumTitle">⭐ SL Market Watch Premium</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <p class="prem-lead" id="premiumLead">Extra tools for serious investors. Live prices, market data and the free tracker stay free for everyone.</p>
+    <ul class="prem-feats">
+      <li><b>📁 Up to 10 portfolios</b><span>Separate portfolios for you, your family or your company</span></li>
+      <li><b>🔔 Price alerts</b><span>Get notified when a share reaches your price, plus a list in your daily email</span></li>
+      <li><b>🧾 Yearly tax &amp; dividend report</b><span>Dividends, 15% WHT, realized profit and fees for any year, as PDF or Excel</span></li>
+      <li><b>📈 P&amp;L history</b><span>Realized profit by year (up to 5 years), by share and by sector</span></li>
+      <li><b>📊 Full Excel export</b><span>Every portfolio, transaction and dividend in one workbook</span></li>
+    </ul>
+    <div id="premiumState"></div>
+    <div id="premiumBuy">
+      <div class="prem-plans" role="radiogroup" aria-label="Choose a plan">
+        <label class="prem-plan"><input type="radio" name="premPlan" value="month"><span class="pp-name">Monthly</span><span class="pp-price">Rs 300</span><span class="pp-sub">per month</span></label>
+        <label class="prem-plan"><input type="radio" name="premPlan" value="year" checked><span class="pp-badge">2 months free</span><span class="pp-name">Yearly</span><span class="pp-price">Rs 3,000</span><span class="pp-sub">per year · Rs 250 a month</span></label>
+      </div>
+      <div id="premiumGuest" hidden class="support-box">
+        <h3>Step 1 · Create a free account</h3>
+        <p class="hint">Premium is linked to your account, so it works on every device you sign in on.</p>
+        <button class="btn primary" type="button" data-signup>Create a free account</button>
+        <button class="btn" type="button" id="premiumSignIn">Sign in</button>
+      </div>
+      <div id="premiumPay">
+        <div class="support-box">
+          <h3>Step 1 · Pay by bank transfer</h3>
+          <dl class="support-bank" id="premiumBank"></dl>
+          <div class="prem-ref">Reference: <b id="premiumRef">SLMW</b> <button class="btn sm" type="button" id="premiumCopyRef">Copy</button> <button class="btn sm" type="button" id="premiumCopyAcc">Copy account no.</button></div>
+          <p class="hint">Write this reference on the transfer so we can match your payment.</p>
+        </div>
+        <form class="support-box" id="premiumForm">
+          <h3>Step 2 · Tell us you have paid</h3>
+          <div class="prem-form">
+            <label>Amount (Rs)<input id="premiumAmount" type="number" min="1" step="1" inputmode="numeric" required></label>
+            <label>Date paid<input id="premiumDate" type="date" required></label>
+            <label class="full">Note (optional)<input id="premiumNote" type="text" maxlength="300" placeholder="e.g. paid from Sampath app"></label>
+          </div>
+          <button class="btn primary" type="submit">I've paid · Activate Premium</button>
+          <p class="hint">We check the bank statement and switch Premium on, usually within 24 hours. You will see it here and in Settings.</p>
+        </form>
+      </div>
+    </div>
+    <p class="hint prem-legal">Premium gives you tools to organise your own records. It does not include investment advice, recommendations or target prices. Prices come from the CSE and may be delayed.</p>
   </div>
 </dialog>
 

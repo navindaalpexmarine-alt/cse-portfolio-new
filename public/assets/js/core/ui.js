@@ -67,7 +67,7 @@ export function promptForm({ title, message = '', fields, submitLabel = 'OK', da
   $('#formFields', dlg).innerHTML = fields.map((f, i) => `
     <div class="field"><label for="ff${i}">${esc(f.label)}</label>
       <input id="ff${i}" name="${esc(f.name)}" type="${esc(f.type || 'password')}" class="search" required
-        ${f.minlength ? `minlength="${f.minlength}"` : ''} autocomplete="${esc(f.autocomplete || 'off')}"></div>`).join('');
+        ${f.minlength ? `minlength="${f.minlength}"` : ''} ${f.maxlength ? `maxlength="${f.maxlength}"` : ''} value="${esc(f.value ?? '')}" autocomplete="${esc(f.autocomplete || 'off')}"></div>`).join('');
   const submit = $('#formSubmit', dlg);
   submit.textContent = submitLabel;
   submit.className = `btn ${danger ? 'ghost danger' : 'primary'}`;

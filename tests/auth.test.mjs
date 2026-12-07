@@ -150,3 +150,56 @@ test('delete account removes login and data', async () => {
   ipSeq++;
   assert.equal((await auth('register', { email: 'bye@example.com', password: 'new-password' })).status, 201);
 });
+
+/* ---------- premium ---------- */
+import { handlePremium, addMonths, payRef } from '../lib/premium.js';
+import { priceAlertHits } from '../lib/digest.js';
+const prem = (action, body, cookie, method = 'POST') => handlePremium(req(method, { action }, body, cookie));
+
+test('premium: user sends a payment notice, owner approves, status turns active', async () => {
+  process.env.ADMIN_EMAILS = 'owner@example.com';
+  const { cookie: uc, body: ub } = await signUp('payer@example.com');
+  assert.equal(ub.user.premium.active, false);
+  const st = parse(await prem('status', null, uc, 'GET'));
+  assert.equal(st.ref, payRef(ub.user.id));
+  assert.equal((await prem('request', { plan: 'nope', amount: 300, paidOn: '2026-12-07' }, uc)).status, 400);
+  assert.equal((await prem('request', { plan: 'month', amount: 300, paidOn: '2026-12-07' }, uc)).status, 200);
+  // a normal user cannot list or grant
+  assert.equal((await prem('list', null, uc, 'GET')).status, 403);
+  assert.equal((await prem('grant', { userId: ub.user.id, months: 12 }, uc)).status, 403);
+
+  const { cookie: oc, body: ob } = await signUp('owner@example.com');
+  assert.equal(ob.user.premium.active, true, 'owner always has premium');
+  const list = parse(await prem('list', null, oc, 'GET'));
+  assert.equal(list.pending, 1);
+  const ok = parse(await prem('grant', { reqId: list.requests[0].id }, oc));
+  assert.ok(ok.until > Date.now() + 27 * 86400000);
+  const me = parse(await auth('me', null, uc, 'GET'));
+  assert.equal(me.user.premium.active, true);
+  assert.equal(parse(await prem('list', null, oc, 'GET')).pending, 0);
+  // renewal extends from the current end date
+  const again = parse(await prem('grant', { userId: ub.user.id, plan: 'year' }, oc));
+  assert.ok(again.until > ok.until + 360 * 86400000);
+  await prem('grant', { userId: ub.user.id, revoke: true }, oc);
+  assert.equal(parse(await auth('me', null, uc, 'GET')).user.premium.active, false);
+  delete process.env.ADMIN_EMAILS;
+});
+
+test('premium helpers: month maths and alert hits', () => {
+  assert.equal(new Date(addMonths(Date.UTC(2026, 0, 31), 1)).toISOString().slice(0, 10), '2026-02-28');
+  const hits = priceAlertHits([
+    { symbol: 'JKH.N0000', op: 'above', price: 20 },
+    { symbol: 'COMB', op: 'below', price: 100 },
+    { symbol: 'HNB', op: 'above', price: 500, on: false },
+  ], { 'JKH.N0000': { price: 21 }, 'COMB.N0000': { price: 120 }, 'HNB.N0000': { price: 600 } });
+  assert.deepEqual(hits.map((h) => h.base), ['JKH']);
+});
+
+test('data: portfolios and price alerts are stored', async () => {
+  const { cookie } = await signUp('multi@example.com');
+  const r = await handleData(req('PUT', {}, { data: { holdings: [], portfolios: [{ id: 'p1', name: 'Main' }], activePortfolio: 'p1', priceAlerts: [{ symbol: 'JKH', op: 'above', price: 22 }] }, baseUpdatedAt: 0 }, cookie));
+  assert.equal(r.status, 200, r.body);
+  const g = parse(await handleData(req('GET', {}, null, cookie)));
+  assert.equal(g.data.priceAlerts.length, 1);
+  assert.equal(g.data.activePortfolio, 'p1');
+});

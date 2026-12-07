@@ -176,7 +176,7 @@ export function flush() {
 /* ---------- session start ---------- */
 
 function rememberUser(u) {
-  user = { id: u.id, email: u.email, name: u.name || '', ...(u.admin ? { admin: true } : {}) };
+  user = { id: u.id, email: u.email, name: u.name || '', ...(u.admin ? { admin: true } : {}), ...(u.premium ? { premium: u.premium } : {}) };
   writeRaw(ACCOUNT_KEYS.account, JSON.stringify(user));
   setAfterSave(schedule);
 }

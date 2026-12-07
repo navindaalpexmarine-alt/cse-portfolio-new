@@ -43,6 +43,26 @@
 </header>
 
 <main id="main" class="wrap" style="padding-top:20px;padding-bottom:40px">
+  <div class="panel" id="premPanel" style="padding:16px 18px;margin-bottom:26px">
+    <div class="row-inline wrap-gap" style="justify-content:space-between;margin:0 0 8px">
+      <h2 style="margin:0;font-size:20px">Premium payments <span class="fb-badge" id="premPending" hidden></span></h2>
+      <button class="btn" type="button" id="premRefresh">Refresh</button>
+    </div>
+    <p class="hint" id="premSummary" style="margin:0 0 10px">Loading…</p>
+    <div id="premReqs"></div>
+    <details style="margin-top:12px">
+      <summary style="cursor:pointer;font-weight:600">Premium members &amp; manual activation</summary>
+      <form id="premManual" class="row-inline wrap-gap" style="margin:12px 0">
+        <input id="premEmail" type="email" required placeholder="Account email" aria-label="Account email" style="padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;min-width:220px">
+        <select id="premMonths" class="search" aria-label="Period" style="width:auto;padding:8px 10px">
+          <option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12" selected>1 year</option>
+        </select>
+        <button class="btn primary" type="submit">Activate / extend</button>
+      </form>
+      <div id="premUsers"></div>
+    </details>
+  </div>
+
   <div class="panel" id="fbPanel" style="padding:16px 18px;margin-bottom:26px">
     <div class="row-inline wrap-gap" style="justify-content:space-between;margin:0 0 8px">
       <h2 style="margin:0;font-size:20px">Reviews &amp; suggestions <span class="fb-badge" id="fbUnread" hidden></span></h2>
@@ -131,6 +151,6 @@
   <p class="hint" style="margin-top:12px">"Last active" updates when someone opens the app while signed in, signs in, or saves changes.
     "Active now" means active in the last 15 minutes. Passwords and portfolios are never shown here.</p>
 </main>
-<script type="module" src="assets/js/admin.js?v=20261112c"></script>
+<script type="module" src="assets/js/admin.js?v=20261207a"></script>
 </body>
 </html>

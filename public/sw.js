@@ -10,7 +10,7 @@
  *
  * Bump VERSION when the precache list changes.
  */
-const VERSION = 'v3.8.0';
+const VERSION = 'v3.9.0';
 const CACHE = `cse-portfolio-${VERSION}`;
 
 const SHELL = [
@@ -50,6 +50,8 @@ const SHELL = [
   'assets/js/core/feedback.js',
   'assets/js/core/install.js',
   'assets/js/core/support.js',
+  'assets/js/core/premium.js',
+  'assets/js/core/portfolios.js',
   'assets/js/core/visits.js',
   'assets/js/views/market.js',
   'assets/js/views/news.js',
@@ -57,6 +59,7 @@ const SHELL = [
   'assets/js/views/settings.js',
   'assets/js/views/technical.js',
   'assets/js/views/world.js',
+  'assets/js/views/premium.js',
 ];
 
 const CDN_HOSTS = ['cdnjs.cloudflare.com', 'cdn.sheetjs.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
