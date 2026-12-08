@@ -22,6 +22,7 @@ export const KEYS = {
   watchlist: 'cse_watchlist_v1',
   portfolios: 'cse_portfolios_v1',
   priceAlerts: 'cse_price_alerts_v1',
+  wealth: 'cse_wealth_v1',
   theme: 'cse_theme',
 };
 
@@ -56,6 +57,8 @@ export const state = {
   portfolios: [],  // [{ id, name, data: null | { holdings, divEvents, transactions, valueSnaps } }]
   activePortfolio: 'main',
   priceAlerts: [], // [{ id, symbol, op: 'above'|'below', price, note, on, hitAt }]
+  assets: [],      // Premium net worth: [{ id, type, name, amount, rate, start, maturity, value, note }]
+  margin: { rate: 0, entries: [] }, // Premium margin loan: entries [{ id, date, type: draw|repay|interest, amount, note }]
   alertSeen: {},
   commissionRate: DEFAULT_RATE,
   settings: { ...DEFAULT_SETTINGS },
@@ -140,6 +143,29 @@ const sanitizePortfolios = (list) => {
   })).filter((p) => p.id && !seen.has(p.id) && seen.add(p.id)).slice(0, 10);
 };
 
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const sanitizeAsset = (a = {}) => ({
+  id: String(a.id || Math.random().toString(36).slice(2, 10)).slice(0, 20),
+  type: ['FD', 'T-bill', 'T-bond', 'Savings', 'Unit trust', 'Gold', 'Other'].includes(a.type) ? a.type : 'Other',
+  name: String(a.name || '').replace(/[<>]/g, '').slice(0, 60),
+  amount: Math.max(0, Number(a.amount) || 0),
+  rate: Math.min(100, Math.max(0, Number(a.rate) || 0)),
+  start: ISO.test(a.start) ? a.start : '',
+  maturity: ISO.test(a.maturity) ? a.maturity : '',
+  value: Math.max(0, Number(a.value) || 0),
+  note: String(a.note || '').replace(/[<>]/g, '').slice(0, 120),
+});
+const sanitizeMargin = (m = {}) => ({
+  rate: Math.min(100, Math.max(0, Number(m?.rate) || 0)),
+  entries: arr(m?.entries).map((e = {}) => ({
+    id: String(e.id || Math.random().toString(36).slice(2, 10)).slice(0, 20),
+    date: ISO.test(e.date) ? e.date : '',
+    type: ['draw', 'repay', 'interest'].includes(e.type) ? e.type : 'draw',
+    amount: Math.max(0, Number(e.amount) || 0),
+    note: String(e.note || '').replace(/[<>]/g, '').slice(0, 80),
+  })).filter((e) => e.date && e.amount > 0).slice(0, 500),
+});
+
 function applyData(d) {
   state.holdings = arr(d.holdings).map(sanitizeHolding);
   state.divEvents = arr(d.divEvents).map(sanitizeEvent);
@@ -148,6 +174,8 @@ function applyData(d) {
   state.watchlist = sanitizeWatch(d.watchlist);
   state.portfolios = sanitizePortfolios(d.portfolios);
   state.activePortfolio = String(d.activePortfolio || state.portfolios.find((p) => !p.data)?.id || 'main').slice(0, 40);
+  state.assets = arr(d.assets).map(sanitizeAsset).slice(0, 200);
+  state.margin = sanitizeMargin(d.margin);
   state.priceAlerts = arr(d.priceAlerts).map(sanitizeAlert).filter((a) => a.symbol && a.price > 0).slice(0, 100);
   state.alertSeen = d.alertSeen && typeof d.alertSeen === 'object' ? d.alertSeen : {};
   const r = parseFloat(d.commissionRate);
@@ -166,6 +194,7 @@ export function load() {
     watchlist: read(KEYS.watchlist, []),
     ...read(KEYS.portfolios, {}),
     priceAlerts: read(KEYS.priceAlerts, []),
+    ...read(KEYS.wealth, {}),
     alertSeen: read(KEYS.alertSeen, {}),
     commissionRate: read(KEYS.rate, DEFAULT_RATE),
     settings: read(KEYS.settings, {}),
@@ -194,6 +223,7 @@ export function saveNow({ sync = true } = {}) {
     write(KEYS.watchlist, state.watchlist);
     write(KEYS.portfolios, { portfolios: state.portfolios, activePortfolio: state.activePortfolio });
     write(KEYS.priceAlerts, state.priceAlerts);
+    write(KEYS.wealth, { assets: state.assets, margin: state.margin });
     write(KEYS.alertSeen, state.alertSeen);
     write(KEYS.settings, state.settings);
     setSaveStatus('Saved', false);
@@ -246,6 +276,8 @@ export function snapshotData() {
     portfolios: state.portfolios,
     activePortfolio: state.activePortfolio,
     priceAlerts: state.priceAlerts,
+    assets: state.assets,
+    margin: state.margin,
     alertSeen: state.alertSeen,
     settings: state.settings,
   };
@@ -293,7 +325,8 @@ export function importBackup(obj) {
 /** Empties the portfolio (locally and, via sync, in the account). Settings and theme are kept. */
 export function resetAll() {
   applyData({ holdings: [], settings: state.settings, watchlist: state.watchlist,
-    portfolios: state.portfolios, activePortfolio: state.activePortfolio, priceAlerts: state.priceAlerts });
+    portfolios: state.portfolios, activePortfolio: state.activePortfolio, priceAlerts: state.priceAlerts,
+    assets: state.assets, margin: state.margin });
   saveNow();
   emit('all');
 }

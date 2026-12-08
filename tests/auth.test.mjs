@@ -273,3 +273,22 @@ test('contract note: bought and sold notes (Bartleet layout, strings in any orde
   assert.deepEqual(sell.trades.map((t) => [t.symbol, t.qty, t.net]), [['TAP.N0000', 1370, 40504.21], ['PLC.N0000', 15000, 281808]]);
   assert.throws(() => parseContractNote(['hello', 'world']));
 });
+
+import { premiumExtras } from '../lib/digest.js';
+test('premium e-mail extras: crossings, director dealings and maturities for the user only', () => {
+  const now = Date.parse('2026-12-08T10:00:00Z');
+  const data = {
+    holdings: [{ name: 'JKH.N0000', balance: 10 }],
+    portfolios: [{ id: 'a', name: 'Main', data: null }, { id: 'b', name: 'Wife', data: { holdings: [{ name: 'DIPD.N0000', balance: 5 }] } }],
+    watchlist: ['COMB.N0000'],
+    assets: [{ type: 'FD', name: 'NSB FD', amount: 100000, maturity: '2026-12-12' }, { type: 'FD', name: 'Later', maturity: '2027-03-01' }],
+  };
+  const market = {
+    cross: { day: '2026-12-08', items: [{ symbol: 'JKH.N0000', qty: 1000, price: 20, value: 20000 }, { symbol: 'HNB.N0000', qty: 1, price: 1, value: 1 }, { symbol: 'DIPD.N0000', qty: 5, price: 60, value: 300 }] },
+    dealings: [{ symbol: 'COMB.N0000', company: 'Commercial Bank', date: '2026-12-07' }, { symbol: 'SAMP.N0000', date: '2026-12-07' }],
+  };
+  const x = premiumExtras(data, market, now);
+  assert.deepEqual(x.cross.map((c) => c.symbol), ['JKH.N0000', 'DIPD.N0000']);
+  assert.deepEqual(x.dealings.map((d) => d.symbol), ['COMB.N0000']);
+  assert.deepEqual(x.maturities.map((m) => m.name), ['NSB FD']);
+});

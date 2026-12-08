@@ -18,6 +18,7 @@ import { currentUser } from '../core/sync.js';
 import { confirmDialog, promptForm, toast } from '../core/ui.js';
 import { $, cssVar, esc, fmt, fmtInt, todayISO } from '../core/utils.js';
 import { initTools, renderTools, toolCards } from './pro-tools.js';
+import { initWealth, refreshWealthFeeds, renderWealth, wealthCards, wealthStartupAlerts } from './pro-wealth.js';
 
 const WHT = 0.15; // withholding tax on dividends (final tax)
 const rs = (n) => `Rs ${fmt(n)}`;
@@ -138,7 +139,7 @@ function skeleton() {
   $('#proRoot').innerHTML = `
     <div class="pro-hero" id="proHero"></div>
     <nav class="ins-jump" aria-label="Jump to a Premium tool">
-      <a href="#proPortfolios">📁 Portfolios</a><a href="#proAlerts">🔔 Alerts</a><a href="#proCal">🗓️ Dividend calendar</a>
+      <a href="#proPortfolios">📁 Portfolios</a><a href="#proAlerts">🔔 Alerts</a><a href="#proCross">🔀 Crossings</a><a href="#proDeal">👔 Director dealings</a><a href="#proWorth">💼 Net worth</a><a href="#proMargin">🏦 Margin</a><a href="#proRights">➗ Rights</a><a href="#proCal">🗓️ Dividend calendar</a>
       <a href="#proXirr">💹 True return</a><a href="#proRisk">🛡️ Risk</a><a href="#proReport">🧾 Tax report</a><a href="#proHistory">📈 P&amp;L history</a>
       <a href="#proNote">📥 Contract notes</a><a href="#proCmp">⚖️ Compare</a><a href="#proCa">🔁 Bonus &amp; splits</a><a href="#proShare">🔗 Share</a><a href="#proMail">✉️ Monthly e-mail</a><a href="#proExport">📊 Excel</a>
     </nav>
@@ -156,6 +157,7 @@ function skeleton() {
         </form>
         <div id="paList"></div>
         <div class="row-inline wrap-gap" style="margin:10px 0 0"><button class="btn ghost sm" type="button" id="paNotify"></button></div>`)}
+      ${wealthCards()}
       ${more.early}
       ${box('proReport', '🧾', 'Yearly tax & dividend report', 'Dividends received with 15% WHT, realized profit and fees for one year. Ready for your records or your accountant.', `
         <div class="pro-form">
@@ -361,6 +363,7 @@ function render() {
   renderReport();
   renderHistory();
   renderTools();
+  renderWealth();
 }
 
 /* =====================================================================
@@ -544,6 +547,7 @@ export function init() {
   $('#rpXlsx').addEventListener('click', reportXlsx);
   $('#xlAll').addEventListener('click', exportAll);
   initTools();
+  initWealth();
   $('#proRoot .ins-jump').addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#pro"]');
     if (!a) return;
@@ -564,7 +568,8 @@ export function onData(topic) {
 
 /** Wiring that must run even before the tab is opened (switcher, alert checks). */
 export function initPremiumView() {
-  onPremiumChange(() => { if ($('#proHero')) render(); });
+  onPremiumChange(() => { refreshWealthFeeds(); if ($('#proHero')) render(); wealthStartupAlerts(); });
+  setTimeout(() => wealthStartupAlerts(), 5000);
   onChange((topic) => { if (topic !== 'prices') renderSwitcher(); else checkSyncedAlerts(); });
   const bar = $('#pfSwitch');
   bar?.addEventListener('change', (e) => {
