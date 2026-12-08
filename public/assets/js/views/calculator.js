@@ -88,6 +88,22 @@ export function init() {
       stepPrice(e.key === 'ArrowUp' ? 1 : -1);
     }
   });
+
+  // Mouse wheel over the focused price box moves one tick per notch
+  // (like the old number box). Small trackpad scrolls are added up first
+  // so the price doesn't race.
+  let wheelAcc = 0;
+  $('#cPrice').addEventListener('wheel', (e) => {
+    if (document.activeElement !== e.currentTarget) return; // page scrolls as normal
+    e.preventDefault();
+    const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+    wheelAcc += px;
+    if (Math.abs(wheelAcc) >= 40) {
+      stepPrice(wheelAcc < 0 ? 1 : -1); // wheel up = price up, one tick per notch
+      wheelAcc = 0;
+    }
+  }, { passive: false });
+  $('#cPrice').addEventListener('blur', () => { wheelAcc = 0; });
 }
 
 export default { init, render };
