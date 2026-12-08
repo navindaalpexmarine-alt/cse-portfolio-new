@@ -25,6 +25,8 @@ import { go } from '../core/router.js';
 import { computeRow, calcBes, sectorOf, normalizeSymbol } from '../core/finance.js';
 import { toast } from '../core/ui.js';
 import { recordTransaction } from './history.js';
+import { isPremium } from '../core/premium.js';
+import { premiumContext } from '../core/pro-context.js';
 import { parseDate } from '../core/dates.js';
 
 /* =====================================================================
@@ -1720,6 +1722,9 @@ function aiContext(raw, st) {
       lines.push('User has no holdings with prices.');
     }
   }
+  if (isPremium()) {
+    try { lines.push(premiumContext()); } catch (err) { console.warn('[chatbot] premium context', err); }
+  }
   return lines.join('\n');
 }
 
@@ -1731,6 +1736,7 @@ async function askAI(query, st) {
     const res = await fetch(apiUrl(CONFIG.aiEndpoint), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      credentials: 'same-origin',
       body: JSON.stringify({
         messages: [...ctx.turns.slice(-8), { role: 'user', content: query }],
         context: aiContext(query, st),

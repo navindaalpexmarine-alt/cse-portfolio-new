@@ -292,3 +292,15 @@ test('premium e-mail extras: crossings, director dealings and maturities for the
   assert.deepEqual(x.dealings.map((d) => d.symbol), ['COMB.N0000']);
   assert.deepEqual(x.maturities.map((m) => m.name), ['NSB FD']);
 });
+
+import { reportUrl, __test as rep } from '../lib/reports.js';
+test('report summary: only cdn.cse.lk PDFs, JSON cleaned', () => {
+  assert.equal(reportUrl('https://cdn.cse.lk/cmt/upload_report_file/771_1.pdf'), 'https://cdn.cse.lk/cmt/upload_report_file/771_1.pdf');
+  assert.equal(reportUrl('https://evil.example/x.pdf'), null);
+  assert.equal(reportUrl('http://cdn.cse.lk/x.pdf'), null);
+  assert.equal(reportUrl('https://cdn.cse.lk/x.html'), null);
+  const r = rep.parseJson('```json\n{"company":"ABC PLC","period":"Q2","figures":[{"name":"Revenue","current":"1200","prior":1000},{"name":"EPS (Rs)","current":null}],"highlights":["Revenue up 20%."],"summary_en":"x","summary_si":"y","summary_ta":"z"}\n```');
+  assert.equal(r.figures.length, 1);
+  assert.equal(r.figures[0].current, 1200);
+  assert.equal(r.summary.si, 'y');
+});
