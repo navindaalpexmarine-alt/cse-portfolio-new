@@ -3,6 +3,7 @@
  */
 import { state } from '../core/store.js';
 import { $, fmt, num } from '../core/utils.js';
+import { tickUp, tickDown } from '../core/ticks.js';
 
 let mode = 'buy';
 
@@ -67,10 +68,26 @@ function setMode(m) {
   render();
 }
 
+/** Move the price one CSE tick (Rs 0.10 up to Rs 100, Rs 0.25 above). */
+function stepPrice(dir) {
+  const input = $('#cPrice');
+  const cur = num(input.value);
+  input.value = (dir > 0 ? tickUp(cur) : tickDown(cur)).toFixed(2);
+  render();
+}
+
 export function init() {
   $('#cTabBuy').addEventListener('click', () => setMode('buy'));
   $('#cTabSell').addEventListener('click', () => setMode('sell'));
   ['#cQty', '#cPrice', '#cBuyCost'].forEach((id) => $(id).addEventListener('input', render));
+  $('#cPriceUp').addEventListener('click', () => stepPrice(1));
+  $('#cPriceDown').addEventListener('click', () => stepPrice(-1));
+  $('#cPrice').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      stepPrice(e.key === 'ArrowUp' ? 1 : -1);
+    }
+  });
 }
 
 export default { init, render };
