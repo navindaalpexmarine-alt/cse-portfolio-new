@@ -100,6 +100,35 @@ export async function openPremium(feature = '') {
   renderState();
 }
 
+let receipt = '';
+
+/** Shrinks a photo/screenshot to a JPEG data URL small enough to upload (< ~450 KB). */
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!/^image\//.test(file.type)) { reject(new Error('Please choose an image (screenshot or photo).')); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      for (const [max, q] of [[1400, 0.75], [1100, 0.65], [900, 0.55], [700, 0.5]]) {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        const data = c.toDataURL('image/jpeg', q);
+        if (data.length < 620_000) { resolve(data); return; }
+      }
+      reject(new Error('This image is too large. Please crop it and try again.'));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not open this image.')); };
+    img.src = url;
+  });
+}
+
 async function copy(text, msg) {
   try { await navigator.clipboard.writeText(text); toast(msg); } catch { toast(text, { ms: 5000 }); }
 }
@@ -142,8 +171,24 @@ export function initPremium() {
   $('#premiumSignIn').addEventListener('click', () => { dlg.close(); window.__csePromptSignIn?.(); });
   $('#premiumCopyRef').addEventListener('click', () => copy($('#premiumRef').textContent, 'Reference copied'));
   $('#premiumCopyAcc').addEventListener('click', () => copy(SUPPORT.bank?.number || '', 'Account number copied'));
+  $('#premiumReceipt').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      receipt = await shrinkImage(file);
+      $('#premiumReceiptPreview').src = receipt;
+      $('#premiumReceiptPreview').hidden = false;
+      $('#premiumReceiptName').textContent = `✓ ${file.name.slice(0, 60)}`;
+    } catch (err) {
+      receipt = '';
+      $('#premiumReceiptPreview').hidden = true;
+      toast(err.message, { error: true, ms: 5000 });
+    }
+  });
   $('#premiumForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!receipt) { toast('Please attach a screenshot or photo of the transfer receipt.', { error: true, ms: 5000 }); return; }
     const btn = e.submitter || $('#premiumForm button[type="submit"]');
     btn.disabled = true;
     try {
@@ -153,8 +198,12 @@ export function initPremium() {
         paidOn: $('#premiumDate').value,
         ref: info?.ref,
         note: $('#premiumNote').value,
+        receipt,
       });
       $('#premiumNote').value = '';
+      receipt = '';
+      $('#premiumReceiptPreview').hidden = true;
+      $('#premiumReceiptName').textContent = 'Receipt sent ✓';
       toast('Thank you! We will switch Premium on after checking the payment.', { ms: 5000 });
       await refreshPremium();
       renderState();

@@ -162,8 +162,11 @@ test('premium: user sends a payment notice, owner approves, status turns active'
   assert.equal(ub.user.premium.active, false);
   const st = parse(await prem('status', null, uc, 'GET'));
   assert.equal(st.ref, payRef(ub.user.id));
-  assert.equal((await prem('request', { plan: 'nope', amount: 300, paidOn: '2026-12-07' }, uc)).status, 400);
-  assert.equal((await prem('request', { plan: 'month', amount: 300, paidOn: '2026-12-07' }, uc)).status, 200);
+  const img = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD';
+  assert.equal((await prem('request', { plan: 'nope', amount: 300, paidOn: '2026-12-07', receipt: img }, uc)).status, 400);
+  assert.equal((await prem('request', { plan: 'month', amount: 300, paidOn: '2026-12-07' }, uc)).status, 400, 'receipt required');
+  assert.equal((await prem('request', { plan: 'month', amount: 300, paidOn: '2026-12-07', receipt: 'data:text/html;base64,PHNjcmlwdD4=' }, uc)).status, 400, 'images only');
+  assert.equal((await prem('request', { plan: 'month', amount: 300, paidOn: '2026-12-07', receipt: img }, uc)).status, 200);
   // a normal user cannot list or grant
   assert.equal((await prem('list', null, uc, 'GET')).status, 403);
   assert.equal((await prem('grant', { userId: ub.user.id, months: 12 }, uc)).status, 403);
@@ -172,6 +175,9 @@ test('premium: user sends a payment notice, owner approves, status turns active'
   assert.equal(ob.user.premium.active, true, 'owner always has premium');
   const list = parse(await prem('list', null, oc, 'GET'));
   assert.equal(list.pending, 1);
+  assert.equal(list.requests[0].receipt, true);
+  assert.equal(parse(await handlePremium(req('GET', { action: 'receipt', id: list.requests[0].id }, null, oc))).image, img);
+  assert.equal((await handlePremium(req('GET', { action: 'receipt', id: list.requests[0].id }, null, uc))).status, 403, 'only the owner sees receipts');
   const ok = parse(await prem('grant', { reqId: list.requests[0].id }, oc));
   assert.ok(ok.until > Date.now() + 27 * 86400000);
   const me = parse(await auth('me', null, uc, 'GET'));

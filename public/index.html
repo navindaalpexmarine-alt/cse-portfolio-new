@@ -1062,9 +1062,16 @@
             <label>Amount (Rs)<input id="premiumAmount" type="number" min="1" step="1" inputmode="numeric" required></label>
             <label>Date paid<input id="premiumDate" type="date" required></label>
             <label class="full">Note (optional)<input id="premiumNote" type="text" maxlength="300" placeholder="e.g. paid from Sampath app"></label>
+            <div class="full prem-receipt">
+              <span class="prem-receipt-label">Transfer receipt <b>(required)</b></span>
+              <label class="btn" for="premiumReceipt" style="cursor:pointer">📎 Attach screenshot or photo</label>
+              <input id="premiumReceipt" type="file" accept="image/*" hidden>
+              <img id="premiumReceiptPreview" alt="Receipt preview" hidden>
+              <span class="hint" id="premiumReceiptName">A screenshot from your banking app or a photo of the deposit slip, showing the amount, date and our account.</span>
+            </div>
           </div>
           <button class="btn primary" type="submit">I've paid · Activate Premium</button>
-          <p class="hint">We check the bank statement and switch Premium on, usually within 24 hours. You will see it here and in Settings.</p>
+          <p class="hint">We check the bank statement and switch Premium on, usually within 24 hours. Transfers through SLIPS or on weekends and holidays can take 1–2 working days to reach us.</p>
         </form>
       </div>
     </div>

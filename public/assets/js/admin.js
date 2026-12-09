@@ -342,6 +342,7 @@ function renderPremium() {
         <span>sent ${esc(ago(r.at))}</span>
       </div>
       <p class="fb-msg"><b>${esc(r.name || r.email)}</b> (${esc(r.email)}) paid <b>Rs ${Number(r.amount).toLocaleString('en-LK')}</b> on <b>${esc(r.paidOn)}</b> · reference <b>${esc(r.ref)}</b>${r.note ? `\n${esc(r.note)}` : ''}${r.until ? `\nPremium until ${esc(untilTxt(r.until))}` : ''}</p>
+      ${r.receipt ? '<div class="fb-actions"><button class="btn" type="button" data-prem-rcpt>🧾 View receipt</button></div>' : '<p class="hint">No receipt attached (older notice).</p>'}
       ${r.status === 'pending' ? `<div class="fb-actions">
         <button class="btn primary" type="button" data-prem-ok>Approve (${esc(PLAN_LABEL[r.plan]?.split(' ·')[0] || '')})</button>
         <button class="btn" type="button" data-prem-no>Not received</button>
@@ -365,6 +366,11 @@ $('#premReqs').addEventListener('click', async (e) => {
   if (!item) return;
   const reqId = item.dataset.req;
   try {
+    if (e.target.closest('[data-prem-rcpt]')) {
+      const { image } = await premCall(`receipt&id=${encodeURIComponent(reqId)}`);
+      showReceipt(image);
+      return;
+    }
     if (e.target.closest('[data-prem-ok]')) {
       const r = await premCall('grant', { reqId });
       alert(`Premium is on until ${untilTxt(r.until)}.`);
@@ -390,4 +396,19 @@ $('#premManual').addEventListener('submit', async (e) => {
   } catch (err) { alert(err.message); }
 });
 $('#premRefresh').addEventListener('click', loadPremium);
+
+/** Full-screen receipt viewer (click or Esc to close). */
+function showReceipt(src) {
+  const wrap = document.createElement('div');
+  wrap.className = 'rcpt-view';
+  wrap.setAttribute('role', 'dialog');
+  wrap.setAttribute('aria-label', 'Payment receipt');
+  wrap.innerHTML = '<img alt="Payment receipt"><p>Click anywhere or press Esc to close</p>';
+  wrap.querySelector('img').src = src;
+  const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  wrap.addEventListener('click', close);
+  document.addEventListener('keydown', onKey);
+  document.body.append(wrap);
+}
 loadPremium();
