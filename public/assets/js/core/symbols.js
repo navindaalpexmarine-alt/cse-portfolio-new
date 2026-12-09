@@ -73,6 +73,23 @@ export function populateSymbolSelects() {
   });
 }
 
+/**
+ * Typed text -> full symbol: "HAYL", "hayl", "HAYL.N0000", "hayleys" or "Hayleys PLC" all give HAYL.N0000.
+ * Unknown text falls back to SYMBOL.N0000.
+ */
+export function findSymbol(text) {
+  const q = String(text || '').trim().toUpperCase();
+  if (!q) return '';
+  const words = q.replace(/\s+PLC$/, '');
+  const hit = state.market.find((x) => x.symbol === q)
+    || state.market.find((x) => x.symbol.split('.')[0] === q)
+    || state.market.find((x) => x.symbol.startsWith(`${q}.`))
+    || state.market.find((x) => (x.name || '').toUpperCase().startsWith(words))
+    || state.market.find((x) => (x.name || '').toUpperCase().includes(words))
+    || state.market.find((x) => x.symbol.startsWith(q));
+  return hit?.symbol || normalizeSymbol(q);
+}
+
 /** Resolves typed text ("samp", "sampath") to a symbol; free-typed symbols are allowed. */
 export function resolveSymbol(searchEl, selectEl) {
   const q = String(searchEl?.value || '').trim().toUpperCase();

@@ -7,8 +7,9 @@
  * Facts and arithmetic only: no advice, recommendations, targets or forecasts.
  */
 import { state } from '../core/store.js';
-import { baseSym, normalizeSymbol } from '../core/finance.js';
-import { cse } from '../core/api.js';
+import { baseSym } from '../core/finance.js';
+import { ensureMarketSymbols, findSymbol } from '../core/symbols.js';
+import { cse, cseRetry } from '../core/api.js';
 import { parseDate } from '../core/dates.js';
 import { ensureChart } from '../core/loader.js';
 import { allPortfolioData } from '../core/portfolios.js';
@@ -121,15 +122,12 @@ export function companyCards() {
  * Data helpers
  * ===================================================================== */
 
-const resolve = (s) => {
-  const v = String(s || '').trim().toUpperCase();
-  return state.market.find((x) => x.symbol === v)?.symbol || state.market.find((x) => x.symbol.startsWith(`${v}.`))?.symbol || normalizeSymbol(v);
-};
+const resolve = (s) => findSymbol(s);
 
 async function history(sym) {
   const id = state.market.find((x) => x.symbol === sym)?.id;
   if (!id) return [];
-  const ch = await cse('companyChartDataByStock', { stockId: id, period: '5' });
+  const ch = await cseRetry('companyChartDataByStock', { stockId: id, period: '5' });
   const raw = ch.chartData || ch.reqTradeSummery?.chartData || [];
   return (Array.isArray(raw) ? raw : []).map((p) => ({ t: Number(p.t), p: Number(p.p ?? p.c) })).filter((p) => p.t > 0 && p.p > 0).sort((a, b) => a.t - b.t);
 }
@@ -175,6 +173,7 @@ async function analyse(e) {
   e?.preventDefault();
   if (!currentUser()) { window.__csePromptSignIn?.(); return; }
   if (!requirePremium('Company analysis')) return;
+  await ensureMarketSymbols();
   const sym = resolve($('#coSym').value);
   const base = baseSym(sym);
   if (!base) return;
@@ -182,7 +181,7 @@ async function analyse(e) {
   setBusy(btn, true);
   $('#coOut').innerHTML = '<p class="t-muted">Loading…</p>';
   const [info, pts, divs, ann, cross] = await Promise.all([
-    cse('companyInfoSummery', { symbol: sym }).catch(() => ({})),
+    cseRetry('companyInfoSummery', { symbol: sym }).catch(() => ({ failed: true })),
     history(sym).catch(() => []),
     cseDividends().catch(() => []),
     announcements(base).catch(() => ({ reports: [], other: [] })),
@@ -190,8 +189,14 @@ async function analyse(e) {
   ]);
   setBusy(btn, false);
   const i = info.reqSymbolInfo || {};
-  const price = Number(i.lastTradedPrice ?? i.price ?? i.closingPrice) || state.priceMap[sym]?.price || pts.at(-1)?.p || 0;
-  if (!price && !pts.length) { $('#coOut').innerHTML = `<p class="t-muted">Could not load ${esc(base)} from the CSE. Check the symbol.</p>`; return; }
+  const live = state.priceMap[sym] || {};
+  if (!i.name && live.name) i.name = live.name;
+  if (i.changePercentage == null && live.changePct != null) i.changePercentage = live.changePct;
+  const price = Number(i.lastTradedPrice ?? i.price ?? i.closingPrice) || live.price || pts.at(-1)?.p || 0;
+  if (!price && !pts.length) {
+    $('#coOut').innerHTML = `<p class="t-muted">${state.market.some((x) => x.symbol === sym) ? `The CSE did not answer for ${esc(base)} right now. Please try again in a minute.` : `“${esc($('#coSym').value)}” was not found. Type the symbol (e.g. HAYL) or pick from the list.`}</p>`;
+    return;
+  }
   const lo = Number(i.p12LowPrice) || 0, hi = Number(i.p12HiPrice) || 0;
   const beta = Number(info.reqSymbolBetaInfo?.triASIBetaValue) || null;
   const myDivs = divs.filter((d) => d.symbol === base).sort((a, b) => (b.xd?.getTime() || 0) - (a.xd?.getTime() || 0));
@@ -208,6 +213,7 @@ async function analyse(e) {
   const other = ann.other.filter((a) => !a.dealing);
 
   $('#coOut').innerHTML = `
+    ${info.failed ? '<p class="hint t-neg">Some live company details from the CSE did not load; showing what is available. Try again in a minute for the rest.</p>' : ''}
     <div class="co-head"><div><h4 style="margin:0">${esc(i.name || base)} <span class="t-muted">${esc(sym)}</span></h4>
       <div class="co-price"><b>Rs ${fmt(price)}</b> <span class="${tone(Number(i.changePercentage ?? 0))}">${pc(Number(i.changePercentage ?? i.percentageChange) || 0, 2)}</span> today</div></div></div>
     <div class="pro-sum">
@@ -310,6 +316,7 @@ async function runBacktest(e) {
   e.preventDefault();
   if (!currentUser()) { window.__csePromptSignIn?.(); return; }
   if (!requirePremium('"What if" backtest')) return;
+  await ensureMarketSymbols();
   const sym = resolve($('#btSym').value);
   const monthly = $('#btMode').value === 'monthly';
   const amount = Number($('#btAmt').value);

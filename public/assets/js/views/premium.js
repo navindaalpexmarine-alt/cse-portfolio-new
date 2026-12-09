@@ -15,6 +15,7 @@ import {
 } from '../core/portfolios.js';
 import { isPremium, onPremiumChange, openPremium, premium, refreshPremium, requirePremium, untilText } from '../core/premium.js';
 import { currentUser } from '../core/sync.js';
+import { ensureMarketSymbols, findSymbol, populateSymbolSelects } from '../core/symbols.js';
 import { confirmDialog, promptForm, toast } from '../core/ui.js';
 import { $, cssVar, esc, fmt, fmtInt, todayISO } from '../core/utils.js';
 import { initTools, renderTools, toolCards } from './pro-tools.js';
@@ -474,9 +475,7 @@ function addAlert(e) {
   e.preventDefault();
   if (!currentUser()) { window.__csePromptSignIn?.(); return; }
   if (!requirePremium('Synced price alerts')) return;
-  let sym = String($('#paSym').value || '').trim().toUpperCase();
-  const hit = state.market.find((x) => x.symbol === sym) || state.market.find((x) => x.symbol.startsWith(`${sym}.`));
-  sym = hit?.symbol || normalizeSymbol(sym);
+  const sym = findSymbol($('#paSym').value);
   const price = Number($('#paPrice').value);
   if (!sym || !(price > 0)) return;
   if (state.priceAlerts.length >= 100) { toast('Up to 100 alerts', { error: true }); return; }
@@ -566,6 +565,8 @@ export function init() {
 
 export function show() {
   render();
+  // Premium inputs share the symbol suggestions list: make sure every CSE share is in it.
+  ensureMarketSymbols().then(() => populateSymbolSelects()).catch(() => {});
   refreshPremium();
 }
 

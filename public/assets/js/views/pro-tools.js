@@ -9,7 +9,8 @@
  */
 import { commit, state } from '../core/store.js';
 import { baseSym, calcBes, computeRow, normalizeSymbol, sectorOf } from '../core/finance.js';
-import { cse } from '../core/api.js';
+import { cse, cseRetry } from '../core/api.js';
+import { ensureMarketSymbols, findSymbol } from '../core/symbols.js';
 import { parseDate } from '../core/dates.js';
 import { ensureChart } from '../core/loader.js';
 import { listPortfolios } from '../core/portfolios.js';
@@ -377,13 +378,13 @@ async function pool(items, n, fn) {
 async function chartPoints(sym) {
   const id = state.market.find((x) => x.symbol === sym)?.id;
   if (!id) return [];
-  const ch = await cse('companyChartDataByStock', { stockId: id, period: '5' });
+  const ch = await cseRetry('companyChartDataByStock', { stockId: id, period: '5' });
   const raw = ch.chartData || ch.reqTradeSummery?.chartData || [];
   const yearAgo = Date.now() - 365 * DAY;
   return (Array.isArray(raw) ? raw : []).map((p) => ({ t: Number(p.t), p: Number(p.p ?? p.c) })).filter((p) => p.t >= yearAgo && p.p > 0).sort((a, b) => a.t - b.t);
 }
 async function betaOf(sym) {
-  const raw = await cse('companyInfoSummery', { symbol: sym });
+  const raw = await cseRetry('companyInfoSummery', { symbol: sym });
   const b = Number(raw?.reqSymbolBetaInfo?.triASIBetaValue);
   return Number.isFinite(b) && b ? b : null;
 }
@@ -429,8 +430,8 @@ async function loadRiskHistory(btn) {
 async function runCompare(e) {
   e.preventDefault();
   if (!requirePremium('Company compare')) return;
-  const syms = [1, 2, 3, 4, 5].map((i) => String($(`#cmp${i}`).value || '').trim().toUpperCase()).filter(Boolean)
-    .map((s) => state.market.find((x) => x.symbol === s)?.symbol || state.market.find((x) => x.symbol.startsWith(`${s}.`))?.symbol || normalizeSymbol(s));
+  await ensureMarketSymbols();
+  const syms = [1, 2, 3, 4, 5].map((i) => String($(`#cmp${i}`).value || '').trim()).filter(Boolean).map(findSymbol);
   if (syms.length < 2) { toast('Enter at least 2 shares', { error: true }); return; }
   const btn = e.submitter;
   setBusy(btn, true);
@@ -438,11 +439,16 @@ async function runCompare(e) {
   let divs = [];
   try { divs = await cashDividends(); } catch { /* yield shows — */ }
   const yearAgo = new Date(Date.now() - 365 * DAY);
-  const data = await pool([...new Set(syms)], 3, async (sym) => {
-    const raw = await cse('companyInfoSummery', { symbol: sym });
+  const failed = [];
+  const data = await pool([...new Set(syms)], 2, async (sym) => {
+    let raw = {};
+    try { raw = await cseRetry('companyInfoSummery', { symbol: sym }); } catch { failed.push(baseSym(sym)); }
     const i = raw.reqSymbolInfo || {};
+    const live = state.priceMap[sym] || {};
     const pts = await chartPoints(sym).catch(() => []);
-    const price = Number(i.lastTradedPrice ?? i.price ?? i.closingPrice) || 0;
+    const price = Number(i.lastTradedPrice ?? i.price ?? i.closingPrice) || Number(live.price) || 0;
+    if (!i.name && live.name) i.name = live.name;
+    if (i.changePercentage == null && live.changePct != null) i.changePercentage = live.changePct;
     const lo = Number(i.p12LowPrice) || 0, hi = Number(i.p12HiPrice) || 0;
     const dps = divs.filter((d) => d.symbol === baseSym(sym) && d.xd && d.xd >= yearAgo).reduce((s, d) => s + d.dps, 0);
     const beta = Number(raw.reqSymbolBetaInfo?.triASIBetaValue) || null;
@@ -452,7 +458,8 @@ async function runCompare(e) {
   });
   setBusy(btn, false);
   const list = data.filter((x) => x && x.price);
-  if (!list.length) { $('#cmpOut').innerHTML = '<p class="t-muted">Could not load these shares from the CSE.</p>'; return; }
+  const missing = syms.filter((s) => !list.some((x) => x.sym === s)).map(baseSym);
+  if (!list.length) { $('#cmpOut').innerHTML = `<p class="t-muted">Could not load ${esc(missing.join(', '))} from the CSE. Check the symbols or try again in a minute.</p>`; return; }
   const row = (label, f) => `<tr><th class="left">${label}</th>${list.map((c) => `<td>${f(c)}</td>`).join('')}</tr>`;
   $('#cmpOut').innerHTML = `<div class="table-wrap"><table class="data-table cmp-table"><thead><tr><th></th>${list.map((c) => `<th><b>${esc(baseSym(c.sym))}</b>${c.mine ? ' <span class="pill sell">yours</span>' : ''}<br><span class="t-muted" style="font-weight:400">${esc(c.name).slice(0, 28)}</span></th>`).join('')}</tr></thead><tbody>
     ${row('Price', (c) => `Rs ${fmt(c.price)} <span class="${tone(c.chg)}">${pc(c.chg, 2)}</span>`)}
@@ -466,6 +473,8 @@ async function runCompare(e) {
     ${row('Dividend yield', (c) => (c.yld == null ? '—' : `${c.yld.toFixed(2)}%`))}
     ${row('Turnover this year', (c) => (c.ytdTo ? `Rs ${fmtInt(c.ytdTo / 1e6)} Mn` : '—'))}
   </tbody></table></div>
+  ${missing.length ? `<p class="hint t-neg">Not found: ${esc(missing.join(', '))}. Type the symbol (e.g. HAYL) or pick from the list.</p>` : ''}
+  ${failed.filter((x) => !missing.includes(x)).length ? `<p class="hint t-neg">The CSE did not send full details for ${esc(failed.filter((x) => !missing.includes(x)).join(', '))}; some rows show —. Try again in a minute.</p>` : ''}
   <p class="hint">CSE data, may be delayed. Dividends = CSE cash-dividend announcements with XD in the last 12 months. P/E and EPS are not in the CSE live feed; see each company's quarterly report. Facts only, not a recommendation.</p>`;
 }
 

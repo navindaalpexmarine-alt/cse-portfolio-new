@@ -13,6 +13,7 @@ import { parseDate } from '../core/dates.js';
 import { allPortfolioData } from '../core/portfolios.js';
 import { isPremium, requirePremium } from '../core/premium.js';
 import { currentUser } from '../core/sync.js';
+import { findSymbol } from '../core/symbols.js';
 import { confirmDialog, toast } from '../core/ui.js';
 import { $, esc, fmt, fmtInt, todayISO } from '../core/utils.js';
 
@@ -112,15 +113,15 @@ export function wealthCards() {
       </form>
       <div id="mgList"></div>`, true)
     + box('proRights', '➗', 'Rights issue calculator', 'Work out your entitlement, the cost to subscribe and the theoretical ex-rights price (TERP). The numbers only; the decision is yours.', `
-      <form class="pro-form" id="riForm" autocomplete="off">
-        <label>Share<input id="riSym" list="fundDatalist" placeholder="e.g. JKH"></label>
-        <label>Shares you hold<input id="riHeld" type="number" min="0" step="1"></label>
-        <label>New shares<input id="riX" type="number" min="1" step="1" placeholder="1"></label>
-        <label>for every<input id="riY" type="number" min="1" step="1" placeholder="5"></label>
-        <label>Rights price (Rs)<input id="riPrice" type="number" min="0" step="0.01"></label>
-        <label>Market price now (Rs)<input id="riMkt" type="number" min="0" step="0.01"></label>
+      <form class="pro-form" id="prRiForm" autocomplete="off">
+        <label>Share<input id="prRiSym" list="fundDatalist" placeholder="e.g. JKH"></label>
+        <label>Shares you hold<input id="prRiHeld" type="number" min="0" step="1"></label>
+        <label>New shares<input id="prRiX" type="number" min="1" step="1" placeholder="1"></label>
+        <label>for every<input id="prRiY" type="number" min="1" step="1" placeholder="5"></label>
+        <label>Rights price (Rs)<input id="prRiPrice" type="number" min="0" step="0.01"></label>
+        <label>Market price now (Rs)<input id="prRiMkt" type="number" min="0" step="0.01"></label>
       </form>
-      <div id="riOut"></div>`, true);
+      <div id="prRiOut"></div>`, true);
 }
 
 /* =====================================================================
@@ -325,23 +326,22 @@ function addMargin(e) {
  * ===================================================================== */
 
 function riFill() {
-  const s = String($('#riSym').value || '').trim().toUpperCase();
-  if (!s) return;
-  const full = state.market.find((x) => x.symbol === s)?.symbol || state.market.find((x) => x.symbol.startsWith(`${s}.`))?.symbol || normalizeSymbol(s);
+  if (!String($('#prRiSym').value || '').trim()) return;
+  const full = findSymbol($('#prRiSym').value);
   const h = state.holdings.find((x) => x.name === full);
-  if (h && !$('#riHeld').value) $('#riHeld').value = h.balance;
+  if (h && !$('#prRiHeld').value) $('#prRiHeld').value = h.balance;
   const p = state.priceMap[full]?.price || h?.tradedPrice;
-  if (p && !$('#riMkt').value) $('#riMkt').value = p;
+  if (p && !$('#prRiMkt').value) $('#prRiMkt').value = p;
   renderRights();
 }
 
 function renderRights() {
-  const out = $('#riOut');
+  const out = $('#prRiOut');
   if (!isPremium()) { out.innerHTML = locked('Rights issue calculator'); return; }
-  const held = Number($('#riHeld').value), x = Number($('#riX').value), y = Number($('#riY').value);
-  const rightsPrice = Number($('#riPrice').value), marketPrice = Number($('#riMkt').value);
+  const held = Number($('#prRiHeld').value), x = Number($('#prRiX').value), y = Number($('#prRiY').value);
+  const rightsPrice = Number($('#prRiPrice').value), marketPrice = Number($('#prRiMkt').value);
   if (!(held > 0 && x > 0 && y > 0 && rightsPrice > 0 && marketPrice > 0)) { out.innerHTML = '<p class="t-muted">Fill in all the boxes, e.g. 1 new share for every 5 held at Rs 15.</p>'; return; }
-  const s = String($('#riSym').value || '').trim().toUpperCase();
+  const s = String($('#prRiSym').value || '').trim().toUpperCase();
   const h = state.holdings.find((q) => baseSym(q.name) === baseSym(s));
   const r = rightsMath({ held, x, y, rightsPrice, marketPrice, avgCost: h?.avgPrice || 0 });
   out.innerHTML = `
@@ -422,8 +422,8 @@ export function initWealth() {
     state.margin.entries = state.margin.entries.filter((x) => x.id !== li.dataset.mg);
     commit('margin');
   });
-  $('#riSym').addEventListener('change', riFill);
-  $('#riForm').addEventListener('input', renderRights);
+  $('#prRiSym').addEventListener('change', riFill);
+  $('#prRiForm').addEventListener('input', renderRights);
   nwMode();
 }
 

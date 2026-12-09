@@ -64,6 +64,15 @@ async function getJson(path, params, { timeout = 25000, quiet = false } = {}) {
 /** Calls a whitelisted CSE endpoint through the proxy. */
 export const cse = (endpoint, params = {}) => getJson('api/cse', { endpoint, ...params });
 
+/** cse() with one retry after a short wait (the CSE sometimes drops parallel requests). */
+export async function cseRetry(endpoint, params = {}) {
+  try { return await cse(endpoint, params); } catch (err) {
+    if (err?.kind === 'unavailable') throw err;
+    await new Promise((r) => setTimeout(r, 800));
+    return cse(endpoint, params);
+  }
+}
+
 /** News: kind = 'google' | 'trusted' | 'company'. Fan-out queries can be slow. */
 export const news = (kind, params = {}) => getJson('api/news', { kind, ...params }, { timeout: 30000 });
 
