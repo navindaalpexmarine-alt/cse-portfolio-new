@@ -19,6 +19,10 @@ export function setMarketList(list) {
       changePct: item.percentageChange ?? item.changePercentage,
       name: item.name,
       id: item.id,
+      turnover: Number(item.turnover) || 0,
+      volume: Number(item.sharevolume ?? item.shareVolume ?? item.quantity ?? item.volume) || 0,
+      trades: Number(item.tradevolume ?? item.tradeVolume ?? item.trades) || 0,
+      cap: Number(item.marketCap ?? item.marketcap) || 0,
     };
     market.push({ symbol: sym, name: item.name || sym, id: item.id, price });
   }

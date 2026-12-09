@@ -304,3 +304,21 @@ test('report summary: only cdn.cse.lk PDFs, JSON cleaned', () => {
   assert.equal(r.figures[0].current, 1200);
   assert.equal(r.summary.si, 'y');
 });
+
+import { tickRecord, surgeFrom, portfolioValue } from '../lib/history.js';
+import { __test as sai } from '../lib/screenai.js';
+test('history: tick record, turnover surge, portfolio value', () => {
+  const rec = tickRecord({ prices: { 'JKH.N0000': { symbol: 'JKH.N0000', price: 20, pct: 1.234, turnover: 1000.4, volume: 50, trades: 3 } } });
+  assert.deepEqual(rec['JKH.N0000'], [20, 1.23, 1000, 50, 3]);
+  const days = [{ A: [1, 0, 3000] }, ...Array.from({ length: 6 }, () => ({ A: [1, 0, 1000] }))];
+  assert.equal(surgeFrom(days).A.ratio, 3);
+  assert.equal(surgeFrom([{ A: [1, 0, 3000] }, { A: [1, 0, 1000] }]).A.ratio, null, 'needs 5 days');
+  const v = portfolioValue({ holdings: [{ name: 'JKH.N0000', balance: 100, totalCost: 1500 }], commissionRate: 1 }, { prices: { 'JKH.N0000': { price: 20 } } });
+  assert.deepEqual(v, [1980, 1500]);
+});
+test('screener AI output is cleaned to known fields only', () => {
+  const r = sai.clean('{"sector":"Banks","min":{"yield":5,"hack":1},"max":{},"sort":"yield","dir":"desc","mine":false,"text":"<b>","note":"x"}', ['Banks']);
+  assert.deepEqual(r.min, { yield: 5 });
+  assert.equal(r.sector, 'Banks');
+  assert.equal(r.text, 'b');
+});

@@ -58,6 +58,7 @@ export const state = {
   activePortfolio: 'main',
   priceAlerts: [], // [{ id, symbol, op: 'above'|'below', price, note, on, hitAt }]
   assets: [],      // Premium net worth: [{ id, type, name, amount, rate, start, maturity, value, note }]
+  screens: [],     // Premium screener: saved screens [{ id, name, f }]
   margin: { rate: 0, entries: [] }, // Premium margin loan: entries [{ id, date, type: draw|repay|interest, amount, note }]
   alertSeen: {},
   commissionRate: DEFAULT_RATE,
@@ -176,6 +177,11 @@ function applyData(d) {
   state.activePortfolio = String(d.activePortfolio || state.portfolios.find((p) => !p.data)?.id || 'main').slice(0, 40);
   state.assets = arr(d.assets).map(sanitizeAsset).slice(0, 200);
   state.margin = sanitizeMargin(d.margin);
+  state.screens = arr(d.screens).filter((x) => x && typeof x.f === 'object').slice(0, 8).map((x) => ({
+    id: String(x.id || Math.random().toString(36).slice(2, 10)).slice(0, 20),
+    name: String(x.name || 'Screen').replace(/[<>]/g, '').slice(0, 30),
+    f: JSON.parse(JSON.stringify(x.f)),
+  }));
   state.priceAlerts = arr(d.priceAlerts).map(sanitizeAlert).filter((a) => a.symbol && a.price > 0).slice(0, 100);
   state.alertSeen = d.alertSeen && typeof d.alertSeen === 'object' ? d.alertSeen : {};
   const r = parseFloat(d.commissionRate);
@@ -223,7 +229,7 @@ export function saveNow({ sync = true } = {}) {
     write(KEYS.watchlist, state.watchlist);
     write(KEYS.portfolios, { portfolios: state.portfolios, activePortfolio: state.activePortfolio });
     write(KEYS.priceAlerts, state.priceAlerts);
-    write(KEYS.wealth, { assets: state.assets, margin: state.margin });
+    write(KEYS.wealth, { assets: state.assets, margin: state.margin, screens: state.screens });
     write(KEYS.alertSeen, state.alertSeen);
     write(KEYS.settings, state.settings);
     setSaveStatus('Saved', false);
@@ -278,6 +284,7 @@ export function snapshotData() {
     priceAlerts: state.priceAlerts,
     assets: state.assets,
     margin: state.margin,
+    screens: state.screens,
     alertSeen: state.alertSeen,
     settings: state.settings,
   };
@@ -326,7 +333,7 @@ export function importBackup(obj) {
 export function resetAll() {
   applyData({ holdings: [], settings: state.settings, watchlist: state.watchlist,
     portfolios: state.portfolios, activePortfolio: state.activePortfolio, priceAlerts: state.priceAlerts,
-    assets: state.assets, margin: state.margin });
+    assets: state.assets, margin: state.margin, screens: state.screens });
   saveNow();
   emit('all');
 }

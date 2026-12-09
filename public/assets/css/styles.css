@@ -1323,3 +1323,26 @@ body.locked .bottom-nav { display: none !important; }
   .co-perf { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #proCo .rk-cols { grid-template-columns: 1fr; }
 }
+/* Screener */
+.scr-ai { display: flex; gap: 8px; margin-bottom: 6px; }
+.scr-ai input { flex: 1; min-width: 0; padding: 11px 14px; border-radius: 999px; border: 1px solid var(--gold-dim); background: var(--panel-2); color: var(--ink); font: 14px var(--font-sans); }
+.scr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font: 600 12.5px var(--font-sans); cursor: pointer; }
+.chip:hover { border-color: var(--gold-dim); }
+.chip.saved { border-color: var(--gold-dim); background: var(--gold-wash); }
+.chip.saved button { border: 0; background: none; color: var(--muted); font-size: 15px; cursor: pointer; padding: 0 0 0 4px; }
+.scr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 12px; }
+.scr-grid label { display: grid; gap: 5px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+.scr-grid input, .scr-grid select { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font: 14px var(--font-sans); }
+.scr-range > span:last-child { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.scr-range > .t-muted { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.scr-grid .pro-check { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--ink); align-self: end; padding-bottom: 8px; }
+.scr-grid .pro-check input { width: auto; }
+.scr-count { margin: 10px 0 6px; font-size: 13px; color: var(--muted); }
+.scr-table th[data-sort] { cursor: pointer; white-space: nowrap; }
+.scr-table tbody tr { cursor: pointer; }
+.scr-table tbody tr:hover { background: var(--gold-wash); }
+.scr-table tr.scr-mine td:first-child { box-shadow: inset 3px 0 0 var(--gold); }
+.scr-name { font-size: 11px; }
+.scr-hot { color: var(--gold); font-weight: 700; }
+@media (max-width: 520px) { .scr-ai { flex-direction: column; } }
