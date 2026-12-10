@@ -18,3 +18,16 @@ test('crossings row: a shifted row (price far from the day range) is skipped, no
   assert.equal(rowFromCells(['20.50', '19.80', '20.00', '12', '5,000,000', '1,005,000.00']), null);
   assert.deepEqual(rowFromCells(['0.00', '104.00', '104.00', '104.00', '104.00', '0.00', '1', '500,000', '52,000,000.00']), { trades: 1, qty: 500000, value: 52000000, price: 104 });
 });
+
+test('crossings report 2026-12-10: wrapped turnover (2,209,415,605.0 / 0) is joined, ATL is the largest', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { pdfStrings } = await import('../lib/pdftext.js');
+  const r = parseCrossingsReport(pdfStrings(readFileSync(new URL('./fixtures/crossings-2026-12-10.pdf', import.meta.url))));
+  assert.equal(r.day, '2026-12-10');
+  assert.equal(r.items.length, 8);
+  assert.deepEqual(r.skipped, []);
+  assert.equal(r.largest.symbol, 'ATL.N0000');
+  assert.equal(r.largest.qty, 76186745);
+  assert.equal(r.largest.value, 2209415605);
+  assert.equal(r.value, 2670905420);
+});
