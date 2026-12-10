@@ -291,6 +291,7 @@ async function uploadCrossingsPdf(e) {
     if (data.day === today) makeWa();
     const top = c.items.slice(0, 3).map((x) => `${x.symbol.split('.')[0]} Rs ${(x.value / 1e6).toFixed(1)} mn`).join(', ');
     st.innerHTML = `✓ Saved for <b>${data.day}</b>: ${c.items.length} crossing${c.items.length === 1 ? '' : 's'}, total Rs ${(c.value / 1e6).toFixed(1)} mn (${top}).`
+      + (data.skipped?.length ? ` <b style="color:var(--neg)">Could not read ${data.skipped.length} row${data.skipped.length === 1 ? '' : 's'}: ${data.skipped.map((x) => x.split('.')[0]).join(', ')}. Please send this PDF to be checked.</b>` : '')
       + (noteDay && data.day < noteDay ? ` <b style="color:var(--neg)">This report is for an earlier day than the latest market page (${noteDay}).</b>` : ' The WhatsApp post below is being updated.');
   } catch (err) {
     st.textContent = err.message || 'Upload failed.';
