@@ -82,6 +82,7 @@ async function load() {
       card('Active this week', data.active7d, 'last 7 days'),
       card('Daily email on', data.digest),
     ].join('');
+    renderBiz();
     status.textContent = `Updated ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
     render();
   } catch {
@@ -343,6 +344,7 @@ function renderPremium() {
       </div>
       <p class="fb-msg"><b>${esc(r.name || r.email)}</b> (${esc(r.email)}) paid <b>Rs ${Number(r.amount).toLocaleString('en-LK')}</b> on <b>${esc(r.paidOn)}</b> · reference <b>${esc(r.ref)}</b>${r.note ? `\n${esc(r.note)}` : ''}${r.until ? `\nPremium until ${esc(untilTxt(r.until))}` : ''}</p>
       ${r.receipt ? '<div class="fb-actions"><button class="btn" type="button" data-prem-rcpt>🧾 View receipt</button></div>' : '<p class="hint">No receipt attached (older notice).</p>'}
+      ${r.status === 'rejected' ? `<div class="fb-actions"><button class="btn" type="button" data-prem-ok>Payment arrived · Approve now</button></div>` : ''}
       ${r.status === 'pending' ? `<div class="fb-actions">
         <button class="btn primary" type="button" data-prem-ok>Approve (${esc(PLAN_LABEL[r.plan]?.split(' ·')[0] || '')})</button>
         <button class="btn" type="button" data-prem-no>Not received</button>
@@ -358,7 +360,36 @@ function renderPremium() {
 }
 
 async function loadPremium() {
-  try { premData = await premCall('list'); renderPremium(); } catch (e) { $('#premSummary').textContent = e.message; }
+  try { premData = await premCall('list'); renderPremium(); renderBiz(); } catch (e) { $('#premSummary').textContent = e.message; }
+}
+
+/** Business at a glance: accounts, members, money in, renewals coming up. */
+function renderBiz() {
+  const d = premData;
+  if (!d) return;
+  const now = Date.now();
+  const ym = (ms) => new Date(ms + 5.5 * 3600000).toISOString().slice(0, 7); // Sri Lanka month
+  const thisMonth = ym(now);
+  const approved = d.requests.filter((r) => r.status === 'approved');
+  const sum = (list) => list.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+  const monthRev = sum(approved.filter((r) => ym(r.handledAt || r.at) === thisMonth));
+  const lastRev = sum(approved.filter((r) => ym(r.handledAt || r.at) === ym(new Date(thisMonth + '-01T00:00:00Z').getTime() - 86400000)));
+  const due = d.users.filter((u) => u.until > now && u.until - now <= 14 * 86400000).sort((a, b) => a.until - b.until);
+  const ended = d.users.filter((u) => u.until <= now && now - u.until <= 30 * 86400000);
+  const newWeek = users.filter((u) => now - (u.createdAt || 0) <= 7 * 86400000).length;
+  const rs = (n) => `Rs ${Math.round(n).toLocaleString('en-US')}`;
+  $('#bizSummary').innerHTML = [
+    card('Accounts', users.length || '—', `+${newWeek} in the last 7 days`),
+    card('Premium active', d.active, `${d.pending} payment${d.pending === 1 ? '' : 's'} to check`),
+    card('Revenue this month', rs(monthRev), `last month ${rs(lastRev)}`),
+    card('Revenue all time', rs(sum(approved)), `${approved.length} approved payment${approved.length === 1 ? '' : 's'}`),
+    card('Renewals due', due.length, `next 14 days · ${ended.length} ended in last 30 days`),
+  ].join('');
+  const left = (u) => Math.max(0, Math.ceil((u.until - now) / 86400000));
+  $('#bizDue').innerHTML = due.length || ended.length ? `<p class="hint" style="margin:0 0 10px">${[
+    ...due.map((u) => `⏳ <b>${esc(u.name || u.email)}</b> ends ${esc(untilTxt(u.until))} (${left(u)} day${left(u) === 1 ? '' : 's'})`),
+    ...ended.map((u) => `✕ <b>${esc(u.name || u.email)}</b> ended ${esc(untilTxt(u.until))}`),
+  ].join('<br>')}<br><span class="t-muted">Members get reminder e-mails automatically 7 days and 1–2 days before, and on the day it ends.</span></p>` : '';
 }
 
 $('#premReqs').addEventListener('click', async (e) => {
@@ -373,7 +404,7 @@ $('#premReqs').addEventListener('click', async (e) => {
     }
     if (e.target.closest('[data-prem-ok]')) {
       const r = await premCall('grant', { reqId });
-      alert(`Premium is on until ${untilTxt(r.until)}.`);
+      alert(`Premium is on until ${untilTxt(r.until)}.${r.mailed ? '\nA welcome e-mail was sent to them.' : '\n(No e-mail sent: e-mail is not set up. You can use the Email button.)'}${r.referrer ? `\nInvited by ${r.referrer}: both got 1 free month.` : ''}`);
     } else if (e.target.closest('[data-prem-no]')) {
       if (!confirm('Mark this payment as not received? Premium will not be activated.')) return;
       await premCall('grant', { reqId, reject: true });
@@ -390,7 +421,7 @@ $('#premManual').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
     const r = await premCall('grant', { email: $('#premEmail').value.trim(), months: Number($('#premMonths').value) });
-    alert(`Premium is on until ${untilTxt(r.until)}.`);
+    alert(`Premium is on until ${untilTxt(r.until)}.${r.mailed ? '\nA confirmation e-mail was sent to them.' : ''}`);
     $('#premEmail').value = '';
     loadPremium();
   } catch (err) { alert(err.message); }

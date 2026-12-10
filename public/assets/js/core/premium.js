@@ -18,6 +18,20 @@ export function premium() {
   return info?.premium || currentUser()?.premium || { active: false, until: 0 };
 }
 export const isPremium = () => !!premium().active;
+/** Whole days of Premium left (null when not a paid, dated plan). */
+export function daysLeft() {
+  const p = premium();
+  if (!p.active || p.owner || !p.until) return null;
+  return Math.max(0, Math.ceil((p.until - Date.now()) / 86400000));
+}
+/** Premium has ended (was paid before). Own data stays usable: switching portfolios and Excel export. */
+export const lapsed = () => !isPremium() && Number(premium().until) > 0;
+/** Gate for using what the user already made with Premium (their own portfolios, export). */
+export function requireOwnData(feature = '') {
+  if (isPremium() || lapsed()) return true;
+  openPremium(feature);
+  return false;
+}
 export const onPremiumChange = (fn) => listeners.add(fn);
 
 export const untilText = (ms) => (ms ? new Date(ms).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '');
@@ -61,13 +75,14 @@ function renderState() {
   const user = currentUser();
   const box = $('#premiumState');
   const pending = (info?.requests || []).find((r) => r.status === 'pending');
-  const lastRejected = (info?.requests || [])[0]?.status === 'rejected';
+  const last = (info?.requests || [])[0];
+  const lastRejected = last?.status === 'rejected' && Date.now() - (last.at || 0) < 7 * 86400000;
   if (p.active) {
     box.innerHTML = `<div class="prem-status ok">✓ Premium is active${p.owner ? ' (site owner)' : p.until ? ` until <b>${esc(untilText(p.until))}</b>` : ''}. Thank you for supporting SL Market Watch!</div>`;
   } else if (pending) {
     box.innerHTML = `<div class="prem-status wait">⏳ We received your payment notice (Rs ${esc(Number(pending.amount).toLocaleString('en-LK'))}, ${esc(pending.paidOn)}). Premium switches on as soon as it is checked.</div>`;
   } else if (lastRejected) {
-    box.innerHTML = '<div class="prem-status bad">We could not find your last payment in the bank statement. Please check the reference and send the notice again, or contact us.</div>';
+    box.innerHTML = '<div class="prem-status wait">We have not been able to match your last payment with our bank statement yet. Transfers can take 1–2 working days. If you have paid, please send the notice again with the receipt, or reply to our e-mail.</div>';
   } else box.innerHTML = '';
   // Renewals are allowed while active; the form is hidden only for the owner.
   $('#premiumBuy').hidden = !!p.owner;
@@ -138,9 +153,27 @@ function paintHeader() {
   const b = $('#premiumBtn');
   if (!b) return;
   const on = isPremium();
+  const left = daysLeft();
+  const soon = left != null && left <= 7;
   b.classList.toggle('on', on);
-  $('#premiumBtnLabel').textContent = on ? 'Pro ✓' : 'Premium';
-  b.title = on ? 'Premium is active · your Premium tools' : 'Premium tools: more portfolios, alerts, tax report';
+  b.classList.toggle('soon', soon || lapsed());
+  $('#premiumBtnLabel').textContent = soon ? `Pro · ${left}d left` : on ? 'Pro ✓' : lapsed() ? 'Renew Pro' : 'Premium';
+  b.title = soon ? `Premium ends on ${untilText(premium().until)} · tap to renew` : on ? 'Premium is active · your Premium tools'
+    : lapsed() ? 'Premium has ended · your data is kept · renew any time' : 'Premium tools: more portfolios, alerts, tax report';
+  remindOnce(left);
+}
+
+/** One reminder toast per day in the last week, and once after it ends. */
+function remindOnce(left) {
+  const u = currentUser();
+  if (!u) return;
+  const ended = lapsed() && Date.now() - premium().until < 30 * 86400000;
+  if (!(left != null && left <= 7) && !ended) return;
+  const key = `cse_prem_remind_${u.id}_${todayISO()}`;
+  try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch { return; }
+  setTimeout(() => toast(ended
+    ? 'Your Premium has ended. Your portfolios are kept, and you can still switch between them and export to Excel. Renew any time from ⭐ Premium.'
+    : `Your Premium ends in ${left || 'less than 1'} day${left === 1 ? '' : 's'} (${untilText(premium().until)}). Renew from ⭐ Premium to keep the tools on.`, { ms: 8000 }), 2500);
 }
 
 function paintSettings() {

@@ -13,7 +13,7 @@ import {
   allPortfolioData, createPortfolio, deletePortfolio, isFirstPortfolio, listPortfolios, MAX_PORTFOLIOS,
   renamePortfolio, switchPortfolio,
 } from '../core/portfolios.js';
-import { isPremium, onPremiumChange, openPremium, premium, refreshPremium, requirePremium, untilText } from '../core/premium.js';
+import { isPremium, onPremiumChange, openPremium, premium, refreshPremium, requireOwnData, requirePremium, untilText } from '../core/premium.js';
 import { currentUser } from '../core/sync.js';
 import { ensureMarketSymbols, findSymbol, populateSymbolSelects } from '../core/symbols.js';
 import { confirmDialog, promptForm, toast } from '../core/ui.js';
@@ -141,6 +141,7 @@ function skeleton() {
   const more = toolCards();
   $('#proRoot').innerHTML = `
     <div class="pro-hero" id="proHero"></div>
+    <section class="card pro-invite" id="proInvite" aria-label="Invite a friend"></section>
     <nav class="ins-jump" aria-label="Jump to a Premium tool">
       <a href="#proPortfolios">📁 Portfolios</a><a href="#proAlerts">🔔 Alerts</a><a href="#proScr">🔎 Screener</a><a href="#proVal">📈 Value history</a><a href="#proCo">🏢 Company analysis</a><a href="#proBt">🔙 What if</a><a href="#proCross">🔀 Crossings</a><a href="#proDeal">👔 Director dealings</a><a href="#proWorth">💼 Net worth</a><a href="#proMargin">🏦 Margin</a><a href="#proRights">➗ Rights</a><a href="#proCal">🗓️ Dividend calendar</a>
       <a href="#proXirr">💹 True return</a><a href="#proRisk">🛡️ Risk</a><a href="#proReport">🧾 Tax report</a><a href="#proHistory">📈 P&amp;L history</a>
@@ -197,6 +198,38 @@ function renderHero() {
     : `<div><b>⭐ Premium tools</b> · Rs 300 a month or Rs 3,000 a year${user ? '' : ' · free account needed'}</div>
        <button class="btn primary" type="button" data-premium>Get Premium</button>`;
   document.querySelectorAll('#proRoot .pro-lock-slot').forEach((el) => { el.innerHTML = lock(); });
+}
+
+/* ---------- invite a friend (referral) ---------- */
+let invite = null;
+async function renderInvite() {
+  const el = $('#proInvite');
+  if (!el) return;
+  const head = '<div><b>🎁 Invite a friend · 1 month free for both</b><p class="hint" style="margin:4px 0 0">When a friend signs up with your link and buys Premium, you both get 1 extra month.</p></div>';
+  if (!currentUser()) { el.innerHTML = `${head}<button class="btn sm" type="button" data-signin-invite>Sign in to get your link</button>`; return; }
+  if (!invite) {
+    el.innerHTML = `${head}<p class="hint">Loading your link…</p>`;
+    try {
+      const res = await fetch('api/premium?action=referral', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error();
+      invite = await res.json();
+    } catch { el.innerHTML = `${head}<p class="hint">Could not load your invite link. Check your connection.</p>`; return; }
+  }
+  el.innerHTML = `${head}
+    <div class="row-inline wrap-gap pro-invite-row">
+      <input class="search mono" id="inviteLink" readonly value="${esc(invite.link)}" aria-label="Your invite link">
+      <button class="btn primary sm" type="button" data-invite-copy>Copy link</button>
+      <a class="btn sm" style="background:#25D366;border-color:#25D366;color:#0B0F14" target="_blank" rel="noopener"
+        href="https://wa.me/?text=${encodeURIComponent(`I track my Sri Lankan shares with SL Market Watch (free). Sign up with my link and we both get 1 month of Premium free when you upgrade: ${invite.link}`)}">WhatsApp</a>
+    </div>
+    <p class="hint" style="margin:6px 0 0">${invite.rewards ? `You have earned ${invite.rewards} free month${invite.rewards === 1 ? '' : 's'} so far. ` : ''}${invite.invited ? 'You joined with a friend\'s link: your first Premium payment gets 1 extra month. ' : ''}Up to ${invite.max} free months.</p>`;
+}
+
+function onInviteClick(e) {
+  if (e.target.closest('[data-signin-invite]')) { window.__csePromptSignIn?.(); return; }
+  if (!e.target.closest('[data-invite-copy]')) return;
+  const link = $('#inviteLink')?.value || '';
+  navigator.clipboard?.writeText(link).then(() => toast('Invite link copied'), () => { $('#inviteLink')?.select(); toast('Select and copy the link'); });
 }
 
 function renderPortfolios() {
@@ -363,6 +396,7 @@ async function renderHistory() {
 function render(topic) {
   if (!$('#proHero')) return;
   renderHero();
+  renderInvite();
   renderPortfolios();
   renderAlerts();
   renderReport();
@@ -420,7 +454,7 @@ async function reportXlsx() {
 const round = (n) => Math.round(n * 100) / 100;
 
 async function exportAll() {
-  if (!requirePremium('Full Excel export')) return;
+  if (!requireOwnData('Full Excel export')) return;
   const XLSX = await ensureXLSX();
   const ports = allPortfolioData();
   const rate = state.commissionRate;
@@ -459,7 +493,7 @@ async function onPfClick(e) {
   const id = row.dataset.pf;
   const p = listPortfolios().find((x) => x.id === id);
   if (e.target.closest('[data-pf-open]')) {
-    if (!isFirstPortfolio(id) && !requirePremium('More than one portfolio')) return;
+    if (!isFirstPortfolio(id) && !requireOwnData('More than one portfolio')) return;
     switchPortfolio(id);
     toast(`Opened "${p.name}"`);
   } else if (e.target.closest('[data-pf-rename]')) {
@@ -541,6 +575,7 @@ export async function checkSyncedAlerts() {
 
 export function init() {
   skeleton();
+  $('#proInvite').addEventListener('click', onInviteClick);
   $('#pfNew').addEventListener('click', newPortfolio);
   $('#pfList').addEventListener('click', onPfClick);
   $('#paForm').addEventListener('submit', addAlert);
@@ -584,7 +619,7 @@ export function initPremiumView() {
   bar?.addEventListener('change', (e) => {
     if (e.target.id !== 'pfSwitchSel') return;
     const id = e.target.value;
-    if (!isFirstPortfolio(id) && !requirePremium('More than one portfolio')) { renderSwitcher(); return; }
+    if (!isFirstPortfolio(id) && !requireOwnData('More than one portfolio')) { renderSwitcher(); return; }
     switchPortfolio(id);
   });
   renderSwitcher();

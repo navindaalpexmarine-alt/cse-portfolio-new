@@ -52,6 +52,7 @@ function validate(form) {
 
 let wired = false;
 let resolveUser = null;
+let resetToken = '';
 
 function wire() {
   if (wired) return;
@@ -94,6 +95,35 @@ function wire() {
     return r.user;
   });
 
+  // Forgot password -> e-mail link (stays on this panel and says what happened).
+  const mailForm = $('#resetMailForm');
+  mailForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const problem = validate(mailForm);
+    if (problem) { showError(problem); return; }
+    showError('');
+    busy(mailForm, true);
+    const done = $('#resetMailDone');
+    try {
+      const r = await api.resetByEmail(mailForm.email.value.trim());
+      done.textContent = r.mail === false
+        ? 'E-mail is not set up on this site yet. Please use your recovery code, or contact us.'
+        : 'If an account uses this e-mail, a reset link is on its way. Check your inbox (and spam folder).';
+      done.hidden = false;
+    } catch (err) {
+      showError(err.message || 'Something went wrong. Please try again.');
+    } finally {
+      busy(mailForm, false);
+    }
+  });
+
+  handle($('#newPwForm'), async ({ password, password2 }) => {
+    if (password !== password2) { $('#newPw2').focus(); throw new Error('The two passwords do not match.'); }
+    const r = await api.resetWithToken(resetToken, password);
+    resetToken = '';
+    return r.user;
+  });
+
   handle($('#resetForm'), async ({ email, code, password }) => {
     const r = await api.resetWithRecovery(email, code, password);
     await showRecoveryCode(r.recoveryCode, r.user.email); // the old code is now invalid
@@ -105,13 +135,14 @@ function wire() {
  * Shows the auth screen. `notice` explains why (offline, not configured…);
  * `disabled` blocks the forms when accounts cannot work on this host.
  */
-export function showAuth({ notice = '', disabled = false } = {}) {
+export function showAuth({ notice = '', disabled = false, token = '' } = {}) {
   wire();
   document.body.classList.add('locked');
   screen().dataset.state = 'ready';
   setNotice(notice);
   $$('.auth-form button, .auth-form input, .auth-tab').forEach((el) => { el.disabled = disabled; });
-  setPanel('login');
+  if (token) resetToken = token;
+  setPanel(token ? 'newpw' : 'login');
   const guestBtn = document.getElementById('guestContinueBtn');
   if (guestBtn) {
     guestBtn.disabled = false;

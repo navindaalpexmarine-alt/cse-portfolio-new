@@ -43,12 +43,21 @@ export const sendTestDigest = () => call('POST', 'api/digest?action=test', {});
 export const sendFeedback = (payload) => call('POST', 'api/feedback?action=send', payload);
 
 export const me = () => call('GET', 'api/auth?action=me');
-export const register = (email, password, name) => auth('register', { email, password, name });
+/** Invite code from a friend's ?ref= link (kept 30 days on this device). */
+export function pendingRef() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('cse_ref') || 'null');
+    return raw && Date.now() - raw.at < 30 * 86400000 ? raw.code : '';
+  } catch { return ''; }
+}
+export const register = (email, password, name) => auth('register', { email, password, name, ref: pendingRef() });
 export const login = (email, password) => auth('login', { email, password });
 export const logout = () => auth('logout', {});
 export const changePassword = (current, next) => auth('change-password', { current, next });
 export const newRecoveryCode = (password) => auth('recovery-code', { password });
 export const resetWithRecovery = (email, code, password) => auth('reset', { email, code, password });
+export const resetByEmail = (email) => auth('reset-email', { email });
+export const resetWithToken = (token, password) => auth('reset-token', { token, password });
 export const deleteAccount = (password) => auth('delete', { password });
 
 export const getData = () => call('GET', 'api/data');

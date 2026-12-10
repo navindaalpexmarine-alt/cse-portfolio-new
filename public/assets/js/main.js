@@ -121,7 +121,7 @@ async function authenticate() {
 }
 
 /** Opens the sign-in screen; after success, reload so sync starts cleanly. */
-async function promptSignIn() {
+async function promptSignIn(opts = {}) {
   let notice = '';
   let disabled = false;
   try {
@@ -137,7 +137,7 @@ async function promptSignIn() {
       notice = 'You are offline. Connect to the internet to sign in.';
     }
   }
-  const user = await showAuth({ notice, disabled });
+  const user = await showAuth({ notice, disabled, token: opts.token || '' });
   if (!user) {
     hideAuth();
     return;
@@ -275,6 +275,22 @@ async function start() {
   startVisits(); // anonymous visitor count for the owner's page
   // Let Settings open sign-in when browsing as guest.
   window.__csePromptSignIn = promptSignIn;
+
+  const qs = new URLSearchParams(location.search);
+  // Friend's invite link: ?ref=CODE (used when this visitor creates an account).
+  const refCode = qs.get('ref');
+  if (refCode && /^[A-Za-z0-9]{5,12}$/.test(refCode)) {
+    try { localStorage.setItem('cse_ref', JSON.stringify({ code: refCode.toUpperCase(), at: Date.now() })); } catch { /* ignore */ }
+    window.history.replaceState(null, '', location.pathname + location.hash);
+    if (!user) setTimeout(() => toast('A friend invited you 🎁 Create a free account. If you buy Premium later, you both get 1 month free.', { ms: 7000 }), 1200);
+  }
+
+  // Link from the "reset your password" e-mail: ?reset=<token>
+  const resetTok = qs.get('reset');
+  if (resetTok) {
+    window.history.replaceState(null, '', location.pathname + location.hash); // keep the token out of history
+    promptSignIn({ token: resetTok });
+  }
 }
 
 start();

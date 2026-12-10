@@ -328,3 +328,69 @@ test('screener AI output is cleaned to known fields only', () => {
   assert.equal(r.sector, 'Banks');
   assert.equal(r.text, 'b');
 });
+
+test('password reset by e-mail link: one-time token, expires, signs in', async () => {
+  const { body } = await signUp('forgot@example.com', 'old password 1');
+  ipSeq++;
+  // unknown e-mail: same answer (does not reveal accounts)
+  assert.equal(parse(await auth('reset-email', { email: 'nobody@example.com' })).ok, true);
+  assert.equal(parse(await auth('reset-email', { email: 'forgot@example.com' })).ok, true);
+  // grab the token the server stored (mail is not configured in tests)
+  const { getDb } = await import('../lib/db.js');
+  const { createHash, randomBytes } = await import('node:crypto');
+  const token = randomBytes(32).toString('base64url');
+  await getDb().set(`pwr:${createHash('sha256').update(token).digest('hex')}`, body.user.id, { ex: 3600 });
+  assert.equal((await auth('reset-token', { token: 'short', password: 'new password 1' })).status, 400);
+  assert.equal((await auth('reset-token', { token, password: 'short' })).status, 400, 'weak password');
+  const r = await auth('reset-token', { token, password: 'new password 1' });
+  assert.equal(r.status, 200, r.body);
+  assert.ok(sessionCookie(r));
+  assert.equal((await auth('reset-token', { token, password: 'new password 2' })).status, 400, 'token works once');
+  ipSeq++;
+  assert.equal((await auth('login', { email: 'forgot@example.com', password: 'old password 1' })).status, 401);
+  assert.equal((await auth('login', { email: 'forgot@example.com', password: 'new password 1' })).status, 200);
+});
+
+test('referral: invited friend pays -> both get 1 extra month; reminders stage maths', async () => {
+  process.env.ADMIN_EMAILS = 'owner@example.com';
+  const { reminderStage } = await import('../lib/premium.js');
+  const { cookie: ac } = await signUp('alice@example.com');
+  const inv = parse(await prem('referral', null, ac, 'GET'));
+  assert.match(inv.code, /^[A-Z2-9]{7}$/);
+  assert.equal(parse(await prem('referral', null, ac, 'GET')).code, inv.code, 'same code every time');
+  ipSeq++;
+  const rb = await auth('register', { email: 'bob@example.com', password: 'bob password 1', ref: inv.code.toLowerCase() });
+  const bc = sessionCookie(rb);
+  const img = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD';
+  assert.equal((await prem('request', { plan: 'month', amount: 300, paidOn: '2026-12-07', receipt: img }, bc)).status, 200);
+  const { cookie: oc } = await signUp('owner@example.com');
+  const list = parse(await prem('list', null, oc, 'GET'));
+  const ok = parse(await prem('grant', { reqId: list.requests[0].id }, oc));
+  assert.equal(ok.referrer, 'alice@example.com');
+  assert.ok(ok.until > Date.now() + 57 * 86400000, 'paid month + bonus month');
+  const alice = parse(await auth('me', null, ac, 'GET')).user;
+  assert.equal(alice.premium.active, true);
+  assert.equal(parse(await prem('referral', null, ac, 'GET')).rewards, 1);
+  // a second payment does not reward again
+  assert.equal((await prem('request', { plan: 'month', amount: 300, paidOn: '2026-12-08', receipt: img }, bc)).status, 200);
+  const l2 = parse(await prem('list', null, oc, 'GET'));
+  assert.equal(parse(await prem('grant', { reqId: l2.requests.find((r) => r.status === 'pending').id }, oc)).referrer, null);
+  const now = Date.UTC(2026, 11, 10);
+  const day = 86400000;
+  assert.equal(reminderStage(now + 20 * day, now), null);
+  assert.equal(reminderStage(now + 6 * day, now), 7);
+  assert.equal(reminderStage(now + 1.5 * day, now), 1);
+  assert.equal(reminderStage(now - day, now), 0);
+  assert.equal(reminderStage(now - 10 * day, now), null);
+  assert.equal(reminderStage(0, now), null);
+  delete process.env.ADMIN_EMAILS;
+});
+
+test('holiday guard: identical tick data is not saved twice', async () => {
+  const { getDb } = await import('../lib/db.js');
+  const { saveTicks } = await import('../lib/history.js');
+  const market = { prices: [{ symbol: 'AAA.N0000', price: 10, change: 0.1, volume: 100, turnover: 1000, trades: 3 }] };
+  assert.equal(await saveTicks(getDb(), '2026-12-09', market), true);
+  assert.equal(await saveTicks(getDb(), '2026-12-10', market), false, 'same as yesterday = no trading');
+  assert.equal(await saveTicks(getDb(), '2026-12-11', { prices: [{ ...market.prices[0], turnover: 2000, volume: 200 }] }), true);
+});

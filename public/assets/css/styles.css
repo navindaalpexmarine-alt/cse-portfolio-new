@@ -1194,6 +1194,8 @@ body.locked .bottom-nav { display: none !important; }
 .pf-switch .select { min-width: 180px; }
 .pf-switch a { margin-left: auto; }
 .pro-hero { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 16px; margin: 0 0 14px; border-radius: var(--radius); border: 1px solid var(--gold-dim); background: linear-gradient(120deg, var(--gold-wash), transparent 70%); }
+.pro-invite { display: grid; gap: 10px; padding: 14px 16px; margin: 0 0 14px; }
+.pro-invite-row input { flex: 1 1 220px; min-width: 0; font-size: 13px; }
 .pro-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .pro-card { margin: 0; scroll-margin-top: 120px; min-width: 0; }
 #proReport, #proHistory { grid-column: 1 / -1; }
@@ -1264,6 +1266,7 @@ body.locked .bottom-nav { display: none !important; }
 .premium-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(212, 175, 55, .4); }
 .premium-btn .ico { width: 16px; height: 16px; fill: currentColor; }
 .premium-btn.on { color: var(--gold); background: var(--gold-wash); border: 1px solid var(--gold-dim); box-shadow: none; }
+.premium-btn.soon { color: var(--on-gold); background: var(--gold); border: 1px solid var(--gold); }
 @media (max-width: 720px) {
   .premium-btn { height: 36px; padding: 0 11px; font-size: 12px; gap: 4px; }
 }
