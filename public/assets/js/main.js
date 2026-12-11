@@ -6,6 +6,7 @@
  * prices, auto-refresh). Also wired here: keyboard shortcuts, multi-tab and
  * multi-device sync, offline notices, service worker.
  */
+import { startTape } from './core/tape.js';
 import { state, load, commit, onChange, reloadFromStorage, KEYS, ACCOUNT_KEYS, writeRaw } from './core/store.js';
 import * as account from './core/account.js';
 import * as sync from './core/sync.js';
@@ -244,6 +245,7 @@ function boot(user) {
   // Guests land on News (public content); signed-in users on Portfolio.
   startRouter(user ? 'portfolio' : 'news');
   refreshPrices({ silent: true });
+  startTape();
   startAutoRefresh();
 
   $('#guestSignInBtn')?.addEventListener('click', () => promptSignIn());

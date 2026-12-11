@@ -127,6 +127,27 @@ main.wrap { flex: 1; padding-top: 20px; padding-bottom: 48px; outline: none; }
 .tick .v { font-family: var(--font-mono); font-weight: 600; }
 .tick .c { font-family: var(--font-mono); font-size: 11.5px; }
 
+/* ---------- Live trade tape ---------- */
+.tape { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); background: var(--bg); font-size: 12.5px; white-space: nowrap; overflow: hidden; padding: 6px 0 6px max(16px, calc((100vw - 1240px) / 2 + 16px)); }
+.tp-label { flex-shrink: 0; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); display: inline-flex; align-items: center; gap: 6px; }
+.tp-label::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); animation: tp-pulse 1.6s ease-in-out infinite; }
+.tp-track { flex: 1; min-width: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
+.tp-run { display: inline-flex; gap: 22px; padding-left: 8px; animation: tp-scroll var(--tp-dur, 60s) linear infinite; will-change: transform; }
+.tape:hover .tp-run, .tape:focus-within .tp-run, .tape.paused .tp-run { animation-play-state: paused; }
+.tp-dup { display: inline-flex; gap: 22px; }
+.tp-gap { width: 0; }
+.tp-i { display: inline-flex; align-items: baseline; gap: 5px; }
+.tp-i b { font-weight: 700; }
+.tp-i.mine b { color: var(--gold); }
+.tp-q, .tp-c { font-family: var(--font-mono); font-size: 12px; }
+.tp-c.up { color: var(--pos); } .tp-c.down { color: var(--neg); } .tp-c.flat { color: var(--muted); }
+@keyframes tp-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes tp-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  .tp-run { animation: none; } .tp-dup, .tp-gap { display: none; }
+  .tp-track { overflow-x: auto; scrollbar-width: none; } .tp-label::before { animation: none; }
+}
+
 /* ---------- Tabs ---------- */
 .tabs-wrap {
   position: sticky; top: 0; z-index: 30;

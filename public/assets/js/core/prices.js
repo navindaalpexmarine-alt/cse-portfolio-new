@@ -10,6 +10,7 @@ import { setMarketList, populateSymbolSelects } from './symbols.js';
 import { toast, setBusy } from './ui.js';
 import { $, isMarketHours, timeHM } from './utils.js';
 import { loadMarketOverview } from '../views/market.js';
+import { renderTape } from './tape.js';
 
 let refreshing = false;
 let timer = null;
@@ -84,6 +85,7 @@ export async function refreshPrices({ silent = false } = {}) {
     const list = data.reqTradeSummery || data || [];
     if (!Array.isArray(list) || !list.length) throw new Error('Empty price list');
     const n = applyPrices(list);
+    try { renderTape(list); } catch { /* tape is optional */ }
     await overview?.catch?.(() => {}); // ASPI for today's snapshot (already in flight)
     recordValueSnapshot();
     checkPriceAlerts();
