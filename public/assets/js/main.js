@@ -7,6 +7,7 @@
  * multi-device sync, offline notices, service worker.
  */
 import { startTape } from './core/tape.js';
+import { initToday } from './core/today.js';
 import { state, load, commit, onChange, reloadFromStorage, KEYS, ACCOUNT_KEYS, writeRaw } from './core/store.js';
 import * as account from './core/account.js';
 import * as sync from './core/sync.js';
@@ -246,6 +247,7 @@ function boot(user) {
   startRouter(user ? 'portfolio' : 'news');
   refreshPrices({ silent: true });
   startTape();
+  initToday();
   startAutoRefresh();
 
   $('#guestSignInBtn')?.addEventListener('click', () => promptSignIn());

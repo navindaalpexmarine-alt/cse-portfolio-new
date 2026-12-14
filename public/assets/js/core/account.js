@@ -41,6 +41,12 @@ const auth = (action, body) => call('POST', `api/auth?action=${action}`, body);
 /** Sends the signed-in user one daily-summary e-mail now. */
 export const sendTestDigest = () => call('POST', 'api/digest?action=test', {});
 export const sendFeedback = (payload) => call('POST', 'api/feedback?action=send', payload);
+export const todayCard = (payload) => call('POST', 'api/digest?action=today', payload);
+export const pushKey = () => call('GET', 'api/digest?action=push-key');
+export const pushSubscribe = (subscription) => call('POST', 'api/digest?action=push-sub', { subscription });
+export const pushUnsubscribe = (endpoint) => call('POST', 'api/digest?action=push-unsub', { endpoint });
+export const pushTest = () => call('POST', 'api/digest?action=push-test', {});
+export const summariseReport = (url) => call('POST', 'api/premium?action=report-summary', { url });
 
 export const me = () => call('GET', 'api/auth?action=me');
 /** Invite code from a friend's ?ref= link (kept 30 days on this device). */

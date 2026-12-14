@@ -168,7 +168,7 @@ function renderFeedback(meta) {
   $('#fbList').innerHTML = list.length ? list.map((i) => `
     <article class="fb-item ${i.read ? '' : 'unread'}" data-id="${esc(i.id)}">
       <div class="fb-top">
-        <span class="fb-kind">${KIND[i.kind] || esc(i.kind)}</span>
+        <span class="fb-kind">${KIND[i.kind] || esc(i.kind)}</span>${i.pro ? ' <span class="fb-kind" style="background:#D4AF37;color:#0B0F14">⭐ Pro</span>' : ''}
         ${i.rating ? `<span class="fb-stars" title="${i.rating} of 5">${'★'.repeat(i.rating)}${'☆'.repeat(5 - i.rating)}</span>` : ''}
         <span>${esc(day(i.at))} · ${esc(ago(i.at))}</span>
         <span>${i.userId ? 'Signed-in user' : 'Guest'}${i.name ? ` · ${esc(i.name)}` : ''}${i.page ? ` · on ${esc(i.page)}` : ''}</span>
@@ -444,3 +444,25 @@ function showReceipt(src) {
   document.body.append(wrap);
 }
 loadPremium();
+
+/* ---------- phone notifications (VAPID keys, one-time) ---------- */
+(async function pushSetup() {
+  const st = document.getElementById('pushState');
+  if (!st) return;
+  try {
+    const r = await fetch('api/digest?action=push-key', { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'cse-portfolio' } }).then((x) => x.json());
+    st.textContent = r.ready ? '· ✓ set up' : '· not set up yet';
+    if (!r.ready) document.getElementById('pushSetup').open = true;
+  } catch { st.textContent = ''; }
+  document.getElementById('pushKeysOut').addEventListener('focusin', (e) => e.target.select?.());
+  document.getElementById('pushKeysBtn').addEventListener('click', async () => {
+    const out = document.getElementById('pushKeysOut');
+    try {
+      const r = await fetch('api/digest?action=push-keys-new', { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'cse-portfolio' } }).then((x) => x.json());
+      if (!r.publicKey) throw new Error(r.message || 'Failed');
+      const row = (name, val) => `<div style="margin:6px 0"><b>${name}</b><input class="search full mono" readonly value="${val}" style="width:100%;font-size:12px"></div>`;
+      out.innerHTML = (r.ready ? '<p class="hint" style="color:var(--neg)">Keys are already set. Making new ones means every device must turn notifications on again.</p>' : '')
+        + row('VAPID_PUBLIC_KEY', r.publicKey) + row('VAPID_PRIVATE_KEY', r.privateKey);
+    } catch (e) { out.textContent = e.message; }
+  });
+})();

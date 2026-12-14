@@ -44,6 +44,10 @@ export const DEFAULT_SETTINGS = Object.freeze({
   fdRate: 0,            // fixed-deposit rate % to compare with
   xdRemind: true,       // remind before XD dates of your shares
   digestOptOut: false,  // daily e-mail summary is ON for accounts unless turned off
+  digestFreq: 'daily',  // 'daily' | 'weekly' (Fridays)
+  pushOff: false,       // evening phone notification (this account)
+  onboardHidden: false, // "Get started" card closed
+  proChecklistHidden: false,
 });
 
 /** Single source of truth. Persisted fields + runtime-only caches. */

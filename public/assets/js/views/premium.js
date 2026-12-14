@@ -6,6 +6,7 @@
  * (requirePremium opens the upgrade dialog). Tools only: no advice,
  * no recommendations, no target prices.
  */
+import { enablePush, pushEnabled } from '../core/push.js';
 import { commit, onChange, state } from '../core/store.js';
 import { baseSym, computeRow, normalizeSymbol, sectorOf } from '../core/finance.js';
 import { ensureChart, ensureXLSX } from '../core/loader.js';
@@ -141,6 +142,7 @@ function skeleton() {
   const more = toolCards();
   $('#proRoot').innerHTML = `
     <div class="pro-hero" id="proHero"></div>
+    <section class="card pro-checklist" id="proChecklist" aria-label="Set up Premium" hidden></section>
     <section class="card pro-invite" id="proInvite" aria-label="Invite a friend"></section>
     <nav class="ins-jump" aria-label="Jump to a Premium tool">
       <a href="#proPortfolios">📁 Portfolios</a><a href="#proAlerts">🔔 Alerts</a><a href="#proScr">🔎 Screener</a><a href="#proVal">📈 Value history</a><a href="#proCo">🏢 Company analysis</a><a href="#proBt">🔙 What if</a><a href="#proCross">🔀 Crossings</a><a href="#proDeal">👔 Director dealings</a><a href="#proWorth">💼 Net worth</a><a href="#proMargin">🏦 Margin</a><a href="#proRights">➗ Rights</a><a href="#proCal">🗓️ Dividend calendar</a>
@@ -193,11 +195,42 @@ function renderHero() {
   const p = premium();
   const user = currentUser();
   $('#proHero').innerHTML = p.active
-    ? `<div><b>⭐ Premium is active</b>${p.owner ? ' (site owner)' : p.until ? ` · until ${esc(untilText(p.until))}` : ''}</div>
-       ${p.owner ? '' : '<button class="btn sm" type="button" data-premium>Renew</button>'}`
+    ? `<div><b>⭐ Premium is active</b>${p.owner ? ' (site owner)' : p.until ? ` · until ${esc(untilText(p.until))}` : ''}
+         ${!p.owner && /^(month|1m)$/.test(String(p.plan || '')) ? '<div class="hint" style="margin-top:3px">💡 Yearly is Rs 3,000: 2 months free (save Rs 600) and no monthly renewals. Choose <b>Yearly</b> when you renew.</div>' : ''}</div>
+       <div class="row-inline wrap-gap">${p.owner ? '' : '<button class="btn sm" type="button" data-premium>Renew</button>'}<button class="btn sm ghost" type="button" data-feedback="suggestion" title="Pro members' requests are read first">💡 Request a feature</button></div>`
     : `<div><b>⭐ Premium tools</b> · Rs 300 a month or Rs 3,000 a year${user ? '' : ' · free account needed'}</div>
        <button class="btn primary" type="button" data-premium>Get Premium</button>`;
   document.querySelectorAll('#proRoot .pro-lock-slot').forEach((el) => { el.innerHTML = lock(); });
+}
+
+/* ---------- Premium set-up checklist ---------- */
+let pushOnHere = false;
+function renderChecklist() {
+  const el = $('#proChecklist');
+  if (!el) return;
+  if (!isPremium() || state.settings.proChecklistHidden) { el.hidden = true; return; }
+  const steps = [
+    { done: (state.portfolios || []).length > 1, t: 'Make a second portfolio', s: 'Family, company or long-term: switch at the top of this tab.' },
+    { done: (state.priceAlerts || []).length > 0, t: 'Set a price alert', s: 'Alerts → pick a share and a price. Checked every evening.' },
+    { done: (state.transactions || []).length > 0, t: 'Add your trades', s: 'Upload a contract note PDF or add buys and sells, for realized profit and the tax report.' },
+    { done: pushOnHere, t: 'Turn on the evening notification', s: 'A one-line summary on this phone after the close.', btn: '🔔 Turn on', act: 'push' },
+    { done: !state.settings.digestOptOut, t: 'Keep the e-mail summary on', s: 'Your monthly report and announcement summaries arrive by e-mail.', btn: 'Settings', act: 'settings' },
+    { done: !!invite?.rewards, t: 'Invite a friend', s: 'You both get 1 free month when they buy Premium.' },
+  ];
+  const left = steps.filter((x) => !x.done).length;
+  if (!left) { el.hidden = true; return; }
+  el.innerHTML = `<div class="ob-head"><div><b>✅ Get the most from Premium</b> <span class="t-muted">${steps.length - left} of ${steps.length} done</span></div><button class="link-btn" type="button" data-ck="hide">Hide</button></div>
+    <div class="ob-bar"><span style="width:${((steps.length - left) / steps.length) * 100}%"></span></div>
+    <ol>${steps.map((x) => `<li class="${x.done ? 'done' : ''}"><span class="ob-tick" aria-hidden="true">${x.done ? '✓' : ''}</span><span><b>${esc(x.t)}</b>${x.done ? '' : ` <span class="t-muted">· ${esc(x.s)}</span>`}</span>${!x.done && x.btn ? `<button class="btn sm" type="button" data-ck="${x.act}">${esc(x.btn)}</button>` : ''}</li>`).join('')}</ol>`;
+  el.hidden = false;
+}
+
+async function onChecklistClick(e) {
+  const b = e.target.closest('[data-ck]');
+  if (!b) return;
+  if (b.dataset.ck === 'hide') { state.settings.proChecklistHidden = true; commit('settings'); renderChecklist(); }
+  else if (b.dataset.ck === 'push') { if (await enablePush()) { pushOnHere = true; renderChecklist(); } }
+  else if (b.dataset.ck === 'settings') $('#settingsBtn')?.click();
 }
 
 /* ---------- invite a friend (referral) ---------- */
@@ -396,7 +429,8 @@ async function renderHistory() {
 function render(topic) {
   if (!$('#proHero')) return;
   renderHero();
-  renderInvite();
+  renderInvite().then(renderChecklist);
+  renderChecklist();
   renderPortfolios();
   renderAlerts();
   renderReport();
@@ -576,6 +610,8 @@ export async function checkSyncedAlerts() {
 export function init() {
   skeleton();
   $('#proInvite').addEventListener('click', onInviteClick);
+  $('#proChecklist').addEventListener('click', onChecklistClick);
+  pushEnabled().then((on) => { pushOnHere = on; renderChecklist(); });
   $('#pfNew').addEventListener('click', newPortfolio);
   $('#pfList').addEventListener('click', onPfClick);
   $('#paForm').addEventListener('submit', addAlert);

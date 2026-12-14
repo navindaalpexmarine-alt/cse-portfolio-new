@@ -10,7 +10,7 @@
  *
  * Bump VERSION when the precache list changes.
  */
-const VERSION = 'v3.15.0';
+const VERSION = 'v3.16.0';
 const CACHE = `cse-portfolio-${VERSION}`;
 
 const SHELL = [
@@ -38,6 +38,8 @@ const SHELL = [
   'assets/js/core/utils.js',
   'assets/js/core/ticks.js',
   'assets/js/core/tape.js',
+  'assets/js/core/today.js',
+  'assets/js/core/push.js',
   'assets/js/data/reference.js',
   'assets/js/views/auth.js',
   'assets/js/views/calculator.js',
@@ -138,4 +140,28 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(cacheFirst(request));
   }
   // Everything else (TradingView, news links) goes straight to the network.
+});
+
+/* ---------- Evening notifications (Web Push) ---------- */
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch { d = { body: event.data?.text() || '' }; }
+  event.waitUntil(self.registration.showNotification(d.title || 'SL Market Watch', {
+    body: d.body || '',
+    icon: 'assets/icons/icon-192.png',
+    badge: 'assets/icons/icon-192.png',
+    tag: d.tag || 'slmw',
+    data: { url: d.url || './' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || './', self.registration.scope).href;
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const open = wins.find((w) => w.url.startsWith(self.registration.scope));
+    if (open) { await open.focus(); return open.navigate ? open.navigate(target).catch(() => {}) : null; }
+    return self.clients.openWindow(target);
+  })());
 });

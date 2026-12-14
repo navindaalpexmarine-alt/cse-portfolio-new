@@ -75,8 +75,42 @@ export function initInstall() {
   });
   document.getElementById('installClose')?.addEventListener('click', () => document.getElementById('installDialog')?.close());
   update();
+  nudge();
   if (location.hash === '#install') {
     history.replaceState(null, '', location.pathname + location.search);
     setTimeout(install, 600);
   }
+}
+
+/**
+ * From the 2nd visit: a small "Install the app" bar (not when installed, not on iPhone
+ * browsers that cannot install, and at most once every 30 days after "Not now").
+ */
+function nudge() {
+  if (standalone() || platform() === 'firefox') return;
+  let n = 0;
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    const v = JSON.parse(localStorage.getItem('cse_visit_days') || '{"n":0,"d":""}');
+    if (v.d !== today) { v.n += 1; v.d = today; localStorage.setItem('cse_visit_days', JSON.stringify(v)); }
+    n = v.n;
+    if (Date.now() - Number(localStorage.getItem('cse_install_later') || 0) < 30 * 86400000) return;
+  } catch { return; }
+  if (n < 2) return;
+  setTimeout(() => {
+    if (standalone() || document.getElementById('installNudge')) return;
+    const bar = document.createElement('div');
+    bar.id = 'installNudge';
+    bar.className = 'install-nudge';
+    bar.setAttribute('role', 'dialog');
+    bar.setAttribute('aria-label', 'Install the app');
+    bar.innerHTML = `<img src="assets/icons/icon-192.png" alt="" width="40" height="40">
+      <div><b>Add SL Market Watch to your ${/android|iphone|ipad/i.test(navigator.userAgent) ? 'phone' : 'computer'}</b><span>Opens in one tap, like an app. Free.</span></div>
+      <button class="btn primary sm" type="button" data-install-help>Install</button>
+      <button class="install-x" type="button" aria-label="Not now">✕</button>`;
+    document.body.appendChild(bar);
+    const close = () => { try { localStorage.setItem('cse_install_later', String(Date.now())); } catch { /* ignore */ } bar.remove(); };
+    bar.querySelector('.install-x').addEventListener('click', close);
+    bar.querySelector('[data-install-help]').addEventListener('click', () => setTimeout(() => bar.remove(), 50));
+  }, 12000);
 }

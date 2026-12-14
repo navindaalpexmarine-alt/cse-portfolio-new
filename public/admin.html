@@ -53,6 +53,12 @@
     </div>
     <div class="summary" id="bizSummary" style="margin:0 0 12px"></div>
     <div id="bizDue"></div>
+    <details id="pushSetup" style="margin:0 0 12px">
+      <summary><b>🔔 Phone notifications setup</b> <span id="pushState" class="hint"></span></summary>
+      <p class="hint" style="margin:8px 0">One-time: press the button, then in <b>Vercel → Project → Settings → Environment Variables</b> add the two values below with these exact names, and redeploy. Keep the private key secret (do not paste it anywhere else).</p>
+      <button class="btn sm" type="button" id="pushKeysBtn">Make notification keys</button>
+      <div id="pushKeysOut" style="margin-top:8px"></div>
+    </details>
     <p class="hint" id="premSummary" style="margin:0 0 10px">Loading…</p>
     <div id="premReqs"></div>
     <details style="margin-top:12px">
@@ -156,6 +162,6 @@
   <p class="hint" style="margin-top:12px">"Last active" updates when someone opens the app while signed in, signs in, or saves changes.
     "Active now" means active in the last 15 minutes. Passwords and portfolios are never shown here.</p>
 </main>
-<script type="module" src="assets/js/admin.js?v=20261210b"></script>
+<script type="module" src="assets/js/admin.js?v=20261214a"></script>
 </body>
 </html>

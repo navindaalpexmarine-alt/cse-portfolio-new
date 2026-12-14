@@ -9,6 +9,7 @@ import * as sync from '../core/sync.js';
 import { startAutoRefresh } from '../core/prices.js';
 import { $, download, esc, todayISO } from '../core/utils.js';
 import { alertDialog, confirmDialog, promptForm, setBusy, showRecoveryCode, toast } from '../core/ui.js';
+import { disablePush, enablePush, pushEnabled, pushSupported } from '../core/push.js';
 
 const dlg = () => $('#settingsDialog');
 const TEST_HINT = 'Checks that live CSE prices and news are reachable.';
@@ -24,6 +25,11 @@ function fill() {
   $('#setEmailDigest').checked = !s.digestOptOut;
   $('#setEmailDigest').disabled = !u;
   $('#digestTestBtn').disabled = !u;
+  $('#setDigestFreq').value = s.digestFreq === 'weekly' ? 'weekly' : 'daily';
+  $('#setDigestFreq').disabled = !u || !!s.digestOptOut;
+  $('#setPush').disabled = !u || !pushSupported();
+  $('#setPush').checked = false;
+  pushEnabled().then((on) => { $('#setPush').checked = on; });
   $('#adminLink').hidden = !u?.admin; // site owner only (ADMIN_EMAILS on the server)
   $('#testApiResult').textContent = TEST_HINT;
 }
@@ -81,9 +87,26 @@ function initAccount() {
 
   $('#setEmailDigest').addEventListener('change', async (e) => {
     state.settings.digestOptOut = !e.target.checked;
+    $('#setDigestFreq').disabled = !e.target.checked;
     commit('settings'); // synced to the account -> server adds/removes you from the list
     if (sync.hasUnsyncedChanges()) await sync.push();
     toast(e.target.checked ? 'Daily email on ✓' : 'Daily email off — you can turn it on again here any time');
+  });
+
+  $('#setDigestFreq').addEventListener('change', async (e) => {
+    state.settings.digestFreq = e.target.value === 'weekly' ? 'weekly' : 'daily';
+    commit('settings');
+    if (sync.hasUnsyncedChanges()) await sync.push();
+    toast(state.settings.digestFreq === 'weekly' ? 'Email once a week (Fridays) ✓' : 'Email every trading day ✓');
+  });
+
+  $('#setPush').addEventListener('change', async (e) => {
+    if (e.target.checked) {
+      e.target.checked = await enablePush();
+      if (e.target.checked && state.settings.pushOff) { state.settings.pushOff = false; commit('settings'); }
+    } else {
+      await disablePush();
+    }
   });
 
   $('#digestTestBtn').addEventListener('click', async (e) => {

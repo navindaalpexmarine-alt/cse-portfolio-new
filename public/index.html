@@ -833,7 +833,12 @@
         <button class="btn ghost" type="button" id="signOutBtn">Sign out</button>
         <a class="btn" id="adminLink" href="admin" hidden>👥 Users (owner)</a>
       </div>
-      <label class="check" style="margin-top:14px"><input type="checkbox" id="setEmailDigest"> <span>Daily email summary: market wrap and your portfolio, sent after the market closes (Mon–Fri)</span></label>
+      <label class="check" style="margin-top:14px"><input type="checkbox" id="setEmailDigest"> <span>Email summary: market wrap and your portfolio, sent after the market closes</span></label>
+      <div class="row-inline wrap-gap" style="margin:4px 0 6px 26px">
+        <label class="sr-only" for="setDigestFreq">How often</label>
+        <select class="select" id="setDigestFreq"><option value="daily">Every trading day</option><option value="weekly">Once a week (Friday, with your week)</option></select>
+      </div>
+      <label class="check"><input type="checkbox" id="setPush"> <span>🔔 Evening notification on this device: a one-line summary of your shares after the close (works even when the site is closed)</span></label>
       <div class="row-inline wrap-gap">
         <button class="btn ghost" type="button" id="digestTestBtn">Send me a test email</button>
         <span id="digestHint" class="hint" role="status">Emails go to the address you signed in with. Check your spam folder the first time.</span>
