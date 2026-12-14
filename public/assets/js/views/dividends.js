@@ -469,7 +469,7 @@ function ensureLive(force = false) {
 }
 
 /** CSE rows + news rows → merged, de-duplicated, sorted (upcoming XD first). */
-function buildLiveRows() {
+function buildLiveRows(limit = LIVE_LIMIT) {
   const today = startOfToday();
   const cseSyms = new Set(live.rows.map((r) => r.symbol).filter(Boolean));
 
@@ -502,7 +502,7 @@ function buildLiveRows() {
   }
 
   out.sort((a, b) => { const ra = rank(a), rb = rank(b); return (ra[0] - rb[0]) || (ra[1] - rb[1]); });
-  return out.slice(0, LIVE_LIMIT);
+  return out.slice(0, limit);
 }
 
 /* ======================================================================
@@ -571,9 +571,123 @@ function liveItemHtml(r, idx, holds, today) {
   </article>`;
 }
 
+/* ---------- Calendar view (XD / record / payment dates by month) ---------- */
+const VIEW_KEY = 'cse_div_view';
+let divView = (() => { try { return localStorage.getItem(VIEW_KEY) === 'cal' ? 'cal' : 'list'; } catch { return 'list'; } })();
+let calMonth = null;   // Date at the 1st of the shown month
+let calPick = '';      // ISO day picked in the calendar
+const KIND_LABEL = { xd: 'XD', rd: 'Record', pay: 'Payment' };
+
+/** Pure: rows -> Map(isoDay -> [{ kind, row }]) for XD, record and payment dates. */
+export function calendarEvents(rows) {
+  const map = new Map();
+  const add = (d, kind, row) => {
+    const t = toDate(d);
+    if (!t) return;
+    const k = isoDate(t);
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push({ kind, row });
+  };
+  for (const r of rows) {
+    if (r.kind !== 'cse' && !r.xd) continue;
+    add(r.xd, 'xd', r);
+    add(r.record, 'rd', r);
+    add(r.pay, 'pay', r);
+  }
+  return map;
+}
+
+function calHtml(rows, holds) {
+  const today = startOfToday();
+  const events = calendarEvents(rows);
+  if (!calMonth) {
+    // Start on the month of the next XD (or this month).
+    const next = rows.map((r) => toDate(r.xd)).filter((d) => d && d >= today).sort((a, b) => a - b)[0] || today;
+    calMonth = new Date(next.getFullYear(), next.getMonth(), 1);
+  }
+  const y = calMonth.getFullYear(), m = calMonth.getMonth();
+  const first = new Date(y, m, 1);
+  const lead = (first.getDay() + 6) % 7;            // Monday first
+  const days = new Date(y, m + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push('<div class="dc-cell empty" aria-hidden="true"></div>');
+  for (let d = 1; d <= days; d++) {
+    const date = new Date(y, m, d);
+    const k = isoDate(date);
+    const ev = events.get(k) || [];
+    const mine = ev.some((e) => e.row.symbol && holds.has(e.row.symbol));
+    const weekend = date.getDay() === 0 || date.getDay() === 6;
+    const chips = ev.slice(0, 3).map((e) => `<span class="dc-ev ${e.kind}${e.row.symbol && holds.has(e.row.symbol) ? ' mine' : ''}">${esc(String(e.row.rawSym || e.row.symbol || e.row.company || '?').split('.')[0].slice(0, 8))}</span>`).join('');
+    cells.push(`<button type="button" class="dc-cell${ev.length ? ' has' : ''}${mine ? ' mine' : ''}${weekend ? ' wknd' : ''}${+date === +today ? ' today' : ''}${calPick === k ? ' picked' : ''}" data-calday="${k}" aria-label="${esc(date.toDateString())}${ev.length ? `, ${ev.length} dividend date${ev.length === 1 ? '' : 's'}` : ''}">
+      <span class="dc-n">${d}</span>${chips}${ev.length > 3 ? `<span class="dc-more">+${ev.length - 3}</span>` : ''}
+      ${ev.length ? `<span class="dc-dots" aria-hidden="true">${[...new Set(ev.map((e) => e.kind))].map((kd) => `<i class="${kd}"></i>`).join('')}</span>` : ''}</button>`);
+  }
+  const picked = calPick && events.get(calPick);
+  const prefix = `${y}-${String(m + 1).padStart(2, '0')}`;
+  const monthDays = [...events.keys()].filter((k) => k.startsWith(prefix)).sort();
+  const itemLi = (e) => {
+    const h = e.row.symbol ? holds.get(e.row.symbol) : null;
+    const inc = h && e.row.dps ? ` · <span class="t-pos">your ${fmt(nonNeg(h.balance))} shares → Rs ${fmt(nonNeg(h.balance) * e.row.dps)}</span>` : '';
+    return `<li><span class="dc-ev ${e.kind}">${KIND_LABEL[e.kind]}</span> <b>${esc(e.row.rawSym || e.row.symbol || e.row.company || '')}</b>
+      · ${e.row.dps ? `Rs ${e.row.dps.toFixed(2)} / share` : 'amount not published'}${inc}${h ? ' <span class="badge port">YOURS</span>' : ''} <a href="${esc(e.row.link || CSE_DIV_URL)}" target="_blank" rel="noopener">Open ↗</a></li>`;
+  };
+  const dayTitle = (k) => esc(new Date(`${k}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }));
+  const agenda = monthDays.length
+    ? `<div class="dc-detail"><h4>All dividend dates in ${esc(first.toLocaleDateString('en-GB', { month: 'long' }))}</h4>${monthDays.map((k) => `<div class="dc-day"><b>${dayTitle(k)}</b><ul>${events.get(k).map(itemLi).join('')}</ul></div>`).join('')}</div>`
+    : '<p class="hint dc-hint">No dividend dates in this month yet.</p>';
+  const detail = picked
+    ? `<div class="dc-detail"><h4>${dayTitle(calPick)} <button type="button" class="link-btn" data-calday="${calPick}">show whole month</button></h4>
+        <ul>${picked.map((e) => {
+          const h = e.row.symbol ? holds.get(e.row.symbol) : null;
+          const inc = h && e.row.dps ? ` · <span class="t-pos">your ${fmt(nonNeg(h.balance))} shares → Rs ${fmt(nonNeg(h.balance) * e.row.dps)}</span>` : '';
+          return `<li><span class="dc-ev ${e.kind}">${KIND_LABEL[e.kind]}</span> <b>${esc(e.row.rawSym || e.row.symbol || e.row.company || '')}</b>${e.row.company && e.row.symbol ? ` <span class="t-muted">${esc(e.row.company)}</span>` : ''}
+            · ${e.row.dps ? `Rs ${e.row.dps.toFixed(2)} / share` : 'amount not published'}${inc}
+            ${h ? ' <span class="badge port">YOUR PORTFOLIO</span>' : ''} <a href="${esc(e.row.link || CSE_DIV_URL)}" target="_blank" rel="noopener">Open ↗</a></li>`;
+        }).join('')}</ul></div>`
+    : agenda;
+  return `<div class="dc">
+    <div class="dc-head">
+      <button type="button" class="btn ghost sm" data-calnav="-1" aria-label="Previous month">‹</button>
+      <b>${esc(first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }))}</b>
+      <button type="button" class="btn ghost sm" data-calnav="1" aria-label="Next month">›</button>
+      <button type="button" class="link-btn" data-calnav="0">Today</button>
+    </div>
+    <div class="dc-legend"><span><i class="xd"></i>XD date</span><span><i class="rd"></i>Record date</span><span><i class="pay"></i>Payment</span><span><b class="t-gold">★</b> gold = your shares</span></div>
+    <div class="dc-grid" role="grid">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => `<div class="dc-wd">${w}</div>`).join('')}${cells.join('')}</div>
+    ${detail}
+  </div>`;
+}
+
+function onCalClick(e) {
+  const nav = e.target.closest('[data-calnav]');
+  if (nav) {
+    const step = Number(nav.dataset.calnav);
+    const t = startOfToday();
+    calMonth = step === 0 ? new Date(t.getFullYear(), t.getMonth(), 1) : new Date(calMonth.getFullYear(), calMonth.getMonth() + step, 1);
+    calPick = step === 0 ? isoDate(t) : '';
+    renderLiveDividends();
+    return;
+  }
+  const day = e.target.closest('[data-calday]');
+  if (day) { calPick = calPick === day.dataset.calday ? '' : day.dataset.calday; renderLiveDividends(); }
+}
+
+function setDivView(v) {
+  divView = v === 'cal' ? 'cal' : 'list';
+  try { localStorage.setItem(VIEW_KEY, divView); } catch { /* ignore */ }
+  document.querySelectorAll('[data-divview]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.divview === divView)));
+  renderLiveDividends();
+}
+
 function renderLiveDividends() {
   const el = $('#liveDivList');
   if (!el) return;
+  if (divView === 'cal' && (live.rows.length || state.newsCache?.length)) {
+    const rows = buildLiveRows(400);
+    lastLiveRows = rows;
+    el.innerHTML = calHtml(rows, holdingsMap());
+    return;
+  }
 
   const rows = buildLiveRows();
   lastLiveRows = rows;
@@ -824,6 +938,9 @@ async function refreshLive(btn) {
 }
 
 export function init() {
+  document.querySelectorAll('[data-divview]').forEach((b) => b.addEventListener('click', () => setDivView(b.dataset.divview)));
+  document.querySelectorAll('[data-divview]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.divview === divView)));
+  $('#liveDivList').addEventListener('click', (e) => { if (divView === 'cal') onCalClick(e); });
   $('#divSearchForm').addEventListener('submit', (e) => { e.preventDefault(); analyse($('#divSearchBox').value); });
   $('#divSearchResult').addEventListener('click', (e) => {
     const pick = e.target.closest('[data-analyse]');
