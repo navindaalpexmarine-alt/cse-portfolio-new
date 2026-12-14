@@ -246,6 +246,7 @@
   <!-- ========== PORTFOLIO ========== -->
   <section class="view" id="view-portfolio" role="tabpanel" aria-labelledby="tab-portfolio" hidden>
     <div class="pf-switch" id="pfSwitch" hidden></div>
+    <div data-prohint="pf2" data-needs="holdings" data-text="Keep family or company shares in their own portfolio (up to 10)" data-feature="More than one portfolio"></div>
     <div class="summary" id="summaryCards"></div>
 
     <div class="panel">
@@ -419,6 +420,7 @@
     </div>
 
     <div class="summary" id="divSummary"></div>
+    <div data-prohint="divcal" data-needs="holdings" data-text="See your dividend income month by month, plus a yearly tax &amp; dividend report" data-feature="Dividend income calendar &amp; tax report"></div>
     <div class="calc-grid">
       <div class="panel">
         <div class="panel-head"><h2 class="panel-title">Portfolio dividend setup</h2>
@@ -495,6 +497,7 @@
       <b>Transaction log:</b> Log buys/sells → realized P/L is tracked. Holdings auto-update (average-cost method).
     </div>
     <div class="summary" id="histSummary"></div>
+    <div data-prohint="pnl" data-text="Realized profit by year, a 400-day value history and the tax report, made from these trades" data-feature="P&amp;L history &amp; tax report"></div>
     <div class="panel">
       <h2 class="panel-title">Add transaction</h2>
       <form id="txForm" novalidate>
@@ -596,6 +599,7 @@
   <section class="view" id="view-fund" role="tabpanel" aria-labelledby="tab-fund" hidden>
     <div class="tip"><b>Live CSE · full market</b> — search any listed share and view fundamentals (not portfolio-only). Price, market cap, beta, ranges, volumes, turnover.</div>
 
+    <div data-prohint="company" data-text="Full company analysis, side-by-side compare and AI summaries of company reports" data-feature="Company analysis &amp; compare"></div>
     <div class="panel" id="watchPanel">
       <div class="panel-head">
         <h2>⭐ Watchlist</h2>
@@ -653,6 +657,7 @@
   <!-- ========== TECHNICAL ========== -->
   <section class="view" id="view-tech" role="tabpanel" aria-labelledby="tab-tech" hidden>
     <div class="tip"><b>Live CSE + TradingView</b> — advanced chart (TV), 52-week position, pivots, volume, CSE daily chart. Select a symbol and Load.</div>
+    <div data-prohint="screener" data-text="Find shares by P/E, dividend yield, turnover and more with the stock screener" data-feature="The stock screener"></div>
     <form class="stock-picker" id="techForm">
       <label for="techSearch">Symbol</label>
       <input class="search grow" id="techSearch" list="techDatalist" placeholder="Type any CSE symbol…" autocomplete="off" data-search>

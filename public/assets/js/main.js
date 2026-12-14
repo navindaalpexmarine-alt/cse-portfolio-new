@@ -8,6 +8,7 @@
  */
 import { startTape } from './core/tape.js';
 import { initToday } from './core/today.js';
+import { initProHints } from './core/prohints.js';
 import { state, load, commit, onChange, reloadFromStorage, KEYS, ACCOUNT_KEYS, writeRaw } from './core/store.js';
 import * as account from './core/account.js';
 import * as sync from './core/sync.js';
@@ -248,6 +249,7 @@ function boot(user) {
   refreshPrices({ silent: true });
   startTape();
   initToday();
+  initProHints();
   startAutoRefresh();
 
   $('#guestSignInBtn')?.addEventListener('click', () => promptSignIn());

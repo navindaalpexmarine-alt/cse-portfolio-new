@@ -1,6 +1,7 @@
 /**
  * Portfolio view: summary cards, editable holdings table, ATrade import, CSV export.
  */
+import { flashHint } from '../core/prohints.js';
 import { commit, state } from '../core/store.js';
 import { calcBes, computeRow, normalizeSymbol, STATUS_LABEL, syncCost, totals } from '../core/finance.js';
 import { $, esc, fmt, fmtPct, num, round2, todayISO, download, toCsv } from '../core/utils.js';
@@ -252,7 +253,7 @@ export function init() {
   });
   $('#addBtn').addEventListener('click', addHolding);
   $('#besBtn').addEventListener('click', recalcBes);
-  $('#exportBtn').addEventListener('click', exportCsv);
+  $('#exportBtn').addEventListener('click', () => { exportCsv(); flashHint('excel', 'Full Excel export: every portfolio, trade and dividend in one file', 'Full Excel export'); });
   $('#importBtn').addEventListener('click', () => $('#importFile').click());
   $('#importFile').addEventListener('change', (e) => {
     const f = e.target.files?.[0];

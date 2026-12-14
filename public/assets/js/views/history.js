@@ -2,6 +2,7 @@
  * Transaction log with realized P/L (average-cost method).
  * Logging a BUY/SELL also updates the matching holding.
  */
+import { flashHint } from '../core/prohints.js';
 import { commit, state } from '../core/store.js';
 import { calcBes, normalizeSymbol } from '../core/finance.js';
 import { $, esc, fmt, num, round2, todayISO, download, toCsv } from '../core/utils.js';
@@ -100,6 +101,7 @@ async function addTransaction(e) {
   }
   const { realized } = recordTransaction({ type, symbol, qty, price, date, note });
   toast(type === 'buy' ? 'Buy logged ✓' : `Sell logged · realized ${fmt(realized)}`);
+  if (type === 'sell') flashHint('sell-tax', 'This profit can go straight into your yearly tax report', 'The yearly tax & dividend report');
   $('#txNote').value = '';
 }
 

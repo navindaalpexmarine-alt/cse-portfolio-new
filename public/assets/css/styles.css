@@ -1467,3 +1467,16 @@ i.xd, .dc-ev.xd { --c: var(--gold); } i.rd, .dc-ev.rd { --c: #64748B; } i.pay, .
 .dc-day:first-of-type { border-top: 0; padding-top: 0; }
 .dc-day ul { margin-top: 6px; }
 .update-bar { grid-template-columns: 40px minmax(0, 1fr) auto; z-index: 61; }
+
+/* ---------- Pro hints (free users only) ---------- */
+.pro-hint { display: flex; align-items: center; gap: 4px; margin: 0 0 12px; }
+.pro-hint-go { flex: 1; min-width: 0; text-align: left; font: inherit; font-size: 13px; color: inherit; cursor: pointer;
+  padding: 8px 12px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--gold) 55%, var(--line));
+  background: color-mix(in srgb, var(--gold) 7%, transparent); }
+.pro-hint-go:hover { background: color-mix(in srgb, var(--gold) 14%, transparent); }
+.pro-hint-x { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 6px; font-size: 13px; }
+body.is-pro .pro-hint { display: none; }
+.pro-hint-flash { position: fixed; z-index: 59; left: 12px; right: 80px; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: 460px; margin: 0 auto;
+  background: var(--panel); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.22); animation: nudge-in .3s ease-out; }
+.pro-hint-flash .pro-hint { margin: 0; }
+@media (min-width: 900px) { .pro-hint-flash { bottom: 20px; right: 12px; } }
