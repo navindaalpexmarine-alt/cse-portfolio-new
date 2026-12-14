@@ -271,7 +271,7 @@ async function start() {
 
   // Offline support + installable app (PWA). Not available on file:// or plain http (except localhost).
   if ('serviceWorker' in navigator && window.isSecureContext) {
-    navigator.serviceWorker.register('sw.js').catch((err) => console.warn('SW registration failed', err));
+    navigator.serviceWorker.register('sw.js').then(watchForUpdates).catch((err) => console.warn('SW registration failed', err));
   }
 
   const user = await authenticate();
@@ -298,3 +298,38 @@ async function start() {
 }
 
 start();
+
+/**
+ * Installed apps (Home Screen) stay open for days, so look for a new version whenever the app
+ * comes back to the screen, and switch to it: straight away if nobody is looking, otherwise
+ * with a small "New version · Update" bar.
+ */
+function watchForUpdates(reg) {
+  let lastCheck = Date.now();
+  const check = () => {
+    if (document.visibilityState !== 'visible' || Date.now() - lastCheck < 10 * 60_000) return;
+    lastCheck = Date.now();
+    reg.update().catch(() => {});
+  };
+  document.addEventListener('visibilitychange', check);
+  window.addEventListener('focus', check);
+  setInterval(() => { lastCheck = 0; check(); }, 60 * 60_000);
+
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return; // first install: nothing old on screen
+    const reload = () => { if (!reloading) { reloading = true; location.reload(); } };
+    if (document.visibilityState === 'hidden') { reload(); return; }
+    // Do not interrupt someone typing in a form or dialog.
+    if (document.querySelector('dialog[open]')) { document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && reload()); }
+    if (document.getElementById('updateBar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'updateBar';
+    bar.className = 'install-nudge update-bar';
+    bar.setAttribute('role', 'status');
+    bar.innerHTML = '<img src="assets/icons/icon-192.png" alt="" width="40" height="40"><div><b>New version ready</b><span>Tap Update to get the latest features.</span></div><button class="btn primary sm" type="button">Update</button>';
+    bar.querySelector('button').addEventListener('click', reload);
+    document.body.appendChild(bar);
+  });
+}

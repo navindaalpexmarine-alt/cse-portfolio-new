@@ -10,7 +10,7 @@
  *
  * Bump VERSION when the precache list changes.
  */
-const VERSION = 'v3.16.1';
+const VERSION = 'v3.16.2';
 const CACHE = `cse-portfolio-${VERSION}`;
 
 const SHELL = [
@@ -93,7 +93,9 @@ self.addEventListener('activate', (event) => {
 async function networkFirst(request, fallbackUrl) {
   const cache = await caches.open(CACHE);
   try {
-    const res = await fetch(request);
+    // 'no-cache': always ask the server (a quick 304 when unchanged), so an installed app never
+    // mixes a new page with old scripts from the browser cache.
+    const res = await fetch(request, { cache: 'no-cache' });
     if (res.ok) cache.put(request, res.clone());
     return res;
   } catch (err) {

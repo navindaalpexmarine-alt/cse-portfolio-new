@@ -1466,3 +1466,4 @@ i.xd, .dc-ev.xd { --c: var(--gold); } i.rd, .dc-ev.rd { --c: #64748B; } i.pay, .
 .dc-day { padding: 8px 0; border-top: 1px solid var(--line); }
 .dc-day:first-of-type { border-top: 0; padding-top: 0; }
 .dc-day ul { margin-top: 6px; }
+.update-bar { grid-template-columns: 40px minmax(0, 1fr) auto; z-index: 61; }
