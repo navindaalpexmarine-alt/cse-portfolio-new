@@ -108,7 +108,7 @@ export function debentureFacts(rec) {
   return {
     ...b,
     rates,
-    amount: amt > 0 ? amt : money(b.text),
+    amount: amt >= 1e6 ? amt : (money(b.text) >= 1e6 ? money(b.text) : null),
     tenure: tenure.slice(0, 40),
     kind: kind.slice(0, 80),
     dates: [
@@ -120,28 +120,69 @@ export function debentureFacts(rec) {
   };
 }
 
-/** Pure: newest first, one per company + type + day. */
+const coKey = (x) => String(x.company || x.symbol || '').toUpperCase().replace(/\.N\d+$/, '').replace(/\bPLC\b|\bLIMITED\b|\bLTD\b/g, '').replace(/[^A-Z0-9]/g, '');
+const score = (x) => (x.ratio ? 2 : 0) + (x.price ? 2 : 0) + (x.rates?.length ? 2 : 0) + (x.amount ? 1 : 0) + (x.tenure ? 1 : 0) + x.dates.length + (x.symbol ? 1 : 0);
+
+/**
+ * Pure: one card per company issue. Notices about the same company within 60 days
+ * (the issue itself, "basis of allotment", the smd table row) are merged into one card,
+ * keeping every fact found and listing the notices as steps. Newest first.
+ */
 export function tidy(list) {
-  const seen = new Set();
-  return list
-    .filter((x) => x.symbol || x.company)
-    .sort((a, b) => (b.announced?.getTime() || 0) - (a.announced?.getTime() || 0) || Number(a.fromAnnouncement) - Number(b.fromAnnouncement))
-    .filter((x) => {
-      const k = `${x.symbol || x.company}|${x.announced ? x.announced.toISOString().slice(0, 10) : ''}`;
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    })
-    .slice(0, 40);
+  const groups = [];
+  const sorted = [...list].filter((x) => x.symbol || x.company)
+    .sort((a, b) => (b.announced?.getTime() || 0) - (a.announced?.getTime() || 0));
+  for (const x of sorted) {
+    const k = coKey(x);
+    const t = x.announced?.getTime() || 0;
+    const g = groups.find((y) => y.key === k && Math.abs((y.t || t) - t) < 60 * 86400000);
+    if (g) g.items.push(x); else groups.push({ key: k, t, items: [x] });
+  }
+  return groups.slice(0, 40).map(({ items }) => {
+    const best = [...items].sort((a, b) => score(b) - score(a))[0];
+    const first = (f) => items.map(f).find((v) => v != null && v !== '' && !(Array.isArray(v) && !v.length));
+    const dates = new Map();
+    items.forEach((i) => i.dates.forEach(([l, d]) => { if (!dates.has(l)) dates.set(l, d); }));
+    const steps = [...new Map(items.filter((i) => i.category).map((i) => [i.category.toUpperCase(), { label: i.category, at: i.announced, link: i.link }])).values()]
+      .sort((a, b) => (a.at?.getTime() || 0) - (b.at?.getTime() || 0));
+    const pdf = items.map((i) => i.link).find((l) => /\.pdf($|\?)/i.test(l));
+    return {
+      ...best,
+      symbol: first((i) => i.symbol) || '',
+      company: first((i) => i.company) || best.company,
+      announced: items[0].announced,
+      ratio: first((i) => i.ratio), price: first((i) => i.price),
+      rates: first((i) => i.rates) || [], amount: first((i) => i.amount), tenure: first((i) => i.tenure), kind: first((i) => i.kind),
+      dates: [...dates.entries()],
+      link: pdf || best.link,
+      steps: steps.length > 1 ? steps : [],
+      raws: items.map((i) => i.raw).filter(Boolean),
+    };
+  });
 }
 
 const SKIP_DETAIL = /^(id|.*Id|category|fromAnnouncement|symbol|company|companyName|name|url|link|path|filePath|file)$/i;
 const human = (k) => k.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
-function detailsHtml(rec) {
-  const rows = Object.entries(rec).filter(([k, v]) => isPrim(v) && !SKIP_DETAIL.test(k) && String(v).length < 400);
+function detailsHtml(f) {
+  const seen = new Set();
+  const rows = [];
+  for (const rec of f.raws || []) {
+    for (const [k, v] of Object.entries(rec)) {
+      if (!isPrim(v) || SKIP_DETAIL.test(k) || String(v).length >= 400) continue;
+      const key = `${k}=${v}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      rows.push([k, v]);
+    }
+  }
   if (!rows.length) return '';
   return `<details class="ca-more"><summary>All details</summary><dl>${rows.map(([k, v]) => `<dt>${esc(human(k))}</dt><dd>${esc(String(v))}</dd>`).join('')}</dl></details>`;
+}
+
+function stepsHtml(f) {
+  if (!f.steps?.length) return '';
+  return `<ol class="ca-steps">${f.steps.map((s) => `<li><span>${esc(s.label.replace(/\s*\(/, ' (').toLowerCase().replace(/^./, (c) => c.toUpperCase()))}</span><b>${esc(dayText(s.at))}</b></li>`).join('')}</ol>`;
 }
 
 /* ---------- view ---------- */
@@ -164,12 +205,13 @@ function rightsCard(f, raw, mine) {
     </div>
     ${f.dates.length ? `<ul class="ca-dates">${f.dates.map(([l, d]) => `<li><span>${esc(l)}</span><b>${esc(dayText(d))}</b></li>`).join('')}</ul>` : ''}
     ${h && f.ratio ? `<p class="ca-you">You hold ${fmtInt(Number(h.balance) || 0)} → entitled to about <b>${fmtInt(newShares)}</b> new shares${f.price ? ` · cost to take them all <b>Rs ${fmt(newShares * f.price)}</b>` : ''}.</p>` : ''}
-    ${!f.ratio && !f.price ? `<p class="hint">${esc(f.category || 'Rights issue')}: open the announcement for the ratio and price.</p>` : ''}
+    ${!f.ratio && !f.price ? '<p class="hint">Ratio and price are in the announcement.</p>' : ''}
     <div class="row-inline wrap-gap">
       <a class="btn sm" href="${esc(f.link)}" target="_blank" rel="noopener">Open announcement ↗</a>
       ${f.ratio || f.price ? `<button class="btn sm ghost" type="button" data-ca-calc='${esc(JSON.stringify({ sym: f.symbol, x: f.ratio?.x || '', y: f.ratio?.y || '', price: f.price || '', held: h ? Number(h.balance) || 0 : '', mkt: h ? Number(h.tradedPrice) || '' : '' }))}'>🧮 Calculate</button>` : ''}
     </div>
-    ${detailsHtml(raw)}
+    ${stepsHtml(f)}
+    ${detailsHtml(f)}
   </article>`;
 }
 
@@ -185,12 +227,13 @@ function debCard(f, raw) {
     </div>
     ${f.kind ? `<p class="hint" style="margin:0">${esc(f.kind)}</p>` : ''}
     ${f.dates.length ? `<ul class="ca-dates">${f.dates.map(([l, d]) => `<li><span>${esc(l)}</span><b>${esc(dayText(d))}</b></li>`).join('')}</ul>` : ''}
-    ${!f.rates.length ? `<p class="hint">${esc(f.category || 'Debenture issue')}: open the announcement or prospectus for the rates.</p>` : ''}
+    ${!f.rates.length ? '<p class="hint">Rates are in the announcement / prospectus.</p>' : ''}
     <div class="row-inline wrap-gap">
       <a class="btn sm" href="${esc(f.link)}" target="_blank" rel="noopener">Open announcement ↗</a>
       ${f.rates.length ? `<button class="btn sm ghost" type="button" data-deb-calc='${esc(JSON.stringify({ rate: f.rates[0] }))}'>🧮 Interest calculator</button>` : ''}
     </div>
-    ${detailsHtml(raw)}
+    ${stepsHtml(f)}
+    ${detailsHtml(f)}
   </article>`;
 }
 
@@ -203,13 +246,14 @@ function render() {
   const mine = held();
   const raw = tab === 'rights' ? data.rights : data.debentures;
   const items = tidy(raw.map((r) => ({ ...(tab === 'rights' ? rightsFacts(r) : debentureFacts(r)), raw: r })));
+  window.__caDebug = items; // handy when checking CSE field names
   if (!items.length) {
     el.innerHTML = `<div class="empty">No ${tab === 'rights' ? 'rights issues' : 'debenture issues'} listed by CSE right now.</div>`;
     return;
   }
   // Your shares first for rights.
   if (tab === 'rights') items.sort((a, b) => Number(!!mine.get((b.symbol || '').split('.')[0])) - Number(!!mine.get((a.symbol || '').split('.')[0])));
-  el.innerHTML = `<div class="ca-grid">${items.map((f) => (tab === 'rights' ? rightsCard(f, f.raw, mine) : debCard(f, f.raw))).join('')}</div>`;
+  el.innerHTML = `<div class="ca-grid">${items.map((f) => (tab === 'rights' ? rightsCard(f, null, mine) : debCard(f, null))).join('')}</div>`;
 }
 
 export async function loadCorporate(force = false) {

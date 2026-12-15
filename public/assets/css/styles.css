@@ -1499,3 +1499,6 @@ body.is-pro .pro-hint { display: none; }
 .ca-more dt { color: var(--muted); overflow-wrap: anywhere; }
 .ca-more dd { margin: 0; overflow-wrap: anywhere; }
 .badge.new { background: var(--pos); color: #fff; }
+.ca-steps { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 2px solid var(--gold); display: grid; gap: 3px; font-size: 12.5px; }
+.ca-steps li { display: flex; justify-content: space-between; gap: 10px; }
+.ca-steps span { color: var(--muted); }
