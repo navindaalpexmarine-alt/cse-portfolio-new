@@ -29,3 +29,15 @@ test('debenture interest dates and e-mail reminder', () => {
   assert.equal(ex.maturities[0].amount, 3000);
   assert.match(ex.maturities[0].name, /interest/);
 });
+
+test('issue details: PDF links found anywhere; AI answer cleaned', async () => {
+  const { pdfLinks, cleanIssue } = await import('../lib/issues.js');
+  assert.deepEqual(pdfLinks({ reqBaseAnnouncement: { remarks: 'x' }, docs: [{ filePath: 'cmt/upload_cse_announcements/123_abc.pdf' }, { url: 'https://cdn.cse.lk/cmt/upload_report_file/9_1.pdf' }, { logo: 'upload_logo/1.jpeg' }] }),
+    ['https://cdn.cse.lk/cmt/upload_cse_announcements/123_abc.pdf', 'https://cdn.cse.lk/cmt/upload_report_file/9_1.pdf']);
+  const c = cleanIssue('```json\n{"kind":"debenture","company":"CBC","issue_size_rs":"2000000000","interest":[{"type":"Type A","tenure_years":3,"rate":12.5,"frequency":"annually"},{"type":"bad","rate":0}],"dates":[{"label":"Issue opens","date":"2026-12-08"},{"label":"x","date":"soon"}],"summary_en":"Facts."}\n```');
+  assert.equal(c.kind, 'debenture');
+  assert.equal(c.amount, 2000000000);
+  assert.deepEqual(c.interest.map((i) => i.rate), [12.5]);
+  assert.deepEqual(c.dates, [{ label: 'Issue opens', date: '2026-12-08' }]);
+  assert.deepEqual(cleanIssue('{"kind":"rights","ratio_new":1,"ratio_held":3,"issue_price":12}').ratio, { x: 1, y: 3 });
+});

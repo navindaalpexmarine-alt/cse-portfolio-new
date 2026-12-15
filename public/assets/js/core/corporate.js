@@ -14,6 +14,42 @@ let data = null;
 let tab = 'rights';
 let loading = false;
 let failed = '';
+const details = new Map();   // announcementId -> facts read from the PDF (or { none })
+const reading = new Set();
+
+/** Merge facts the AI read from the announcement PDF into a card. */
+function withDetails(f) {
+  const d = f.annIds.map((id) => details.get(id)).find((x) => x && !x.none && !x.unread && (x.interest?.length || x.ratio || x.price || x.dates?.length))
+    || f.annIds.map((id) => details.get(id)).find((x) => x?.pdf);
+  if (!d) return f;
+  const dates = new Map(f.dates);
+  (d.dates || []).forEach((x) => { const t = new Date(`${x.date}T00:00:00`); if (!Number.isNaN(+t) && !dates.has(x.label)) dates.set(x.label, t); });
+  return {
+    ...f,
+    ratio: f.ratio || d.ratio || null,
+    price: f.price || d.price || null,
+    amount: f.amount || d.amount || null,
+    interest: d.interest || [],
+    rates: f.rates.length ? f.rates : (d.interest || []).map((i) => i.rate),
+    rating: d.rating || '',
+    summary: d.summary || '',
+    fromPdf: !d.unread && !!(d.interest?.length || d.ratio || d.price || d.dates?.length),
+    dates: [...dates.entries()].sort((a, b) => a[1] - b[1]),
+    link: d.pdf || f.link,
+  };
+}
+
+/** Reads up to 6 announcements without facts (one at a time; results are cached on the server). */
+async function readMissing(items) {
+  const todo = items.filter((f) => (tab === 'rights' ? !(f.ratio && f.price) : !f.rates.length))
+    .map((f) => f.annIds.find((id) => !details.has(id) && !reading.has(id))).filter(Boolean).slice(0, 6);
+  for (const id of todo) {
+    reading.add(id);
+    try { details.set(id, await cse('issueDetails', { announcementId: id })); } catch { details.set(id, { none: true }); }
+    reading.delete(id);
+    render(false);
+  }
+}
 
 /* ---------- pure helpers (exported for tests) ---------- */
 const str = (v) => (v == null ? '' : String(v).trim());
@@ -157,8 +193,14 @@ export function tidy(list) {
       link: pdf || best.link,
       steps: steps.length > 1 ? steps : [],
       raws: items.map((i) => i.raw).filter(Boolean),
+      annIds: [...new Set(items.map((i) => str(i.raw && (i.raw.announcementId ?? i.raw.id))).filter((v) => /^\d{1,12}$/.test(v)))],
     };
   });
+}
+
+function aiNote(f) {
+  if (f.fromPdf) return `<p class="ca-ai">✨ Read from the announcement by AI${f.summary ? `: ${esc(f.summary)}` : ''} <span class="t-muted">Check the original.</span></p>`;
+  return '';
 }
 
 const SKIP_DETAIL = /^(id|.*Id|category|fromAnnouncement|symbol|company|companyName|name|url|link|path|filePath|file)$/i;
@@ -205,7 +247,8 @@ function rightsCard(f, raw, mine) {
     </div>
     ${f.dates.length ? `<ul class="ca-dates">${f.dates.map(([l, d]) => `<li><span>${esc(l)}</span><b>${esc(dayText(d))}</b></li>`).join('')}</ul>` : ''}
     ${h && f.ratio ? `<p class="ca-you">You hold ${fmtInt(Number(h.balance) || 0)} → entitled to about <b>${fmtInt(newShares)}</b> new shares${f.price ? ` · cost to take them all <b>Rs ${fmt(newShares * f.price)}</b>` : ''}.</p>` : ''}
-    ${!f.ratio && !f.price ? '<p class="hint">Ratio and price are in the announcement.</p>' : ''}
+    ${!f.ratio && !f.price ? `<p class="hint">${f.annIds.some((id) => reading.has(id)) ? '⏳ Reading the announcement…' : 'Ratio and price are in the announcement.'}</p>` : ''}
+    ${aiNote(f)}
     <div class="row-inline wrap-gap">
       <a class="btn sm" href="${esc(f.link)}" target="_blank" rel="noopener">Open announcement ↗</a>
       ${f.ratio || f.price ? `<button class="btn sm ghost" type="button" data-ca-calc='${esc(JSON.stringify({ sym: f.symbol, x: f.ratio?.x || '', y: f.ratio?.y || '', price: f.price || '', held: h ? Number(h.balance) || 0 : '', mkt: h ? Number(h.tradedPrice) || '' : '' }))}'>🧮 Calculate</button>` : ''}
@@ -227,7 +270,10 @@ function debCard(f, raw) {
     </div>
     ${f.kind ? `<p class="hint" style="margin:0">${esc(f.kind)}</p>` : ''}
     ${f.dates.length ? `<ul class="ca-dates">${f.dates.map(([l, d]) => `<li><span>${esc(l)}</span><b>${esc(dayText(d))}</b></li>`).join('')}</ul>` : ''}
-    ${!f.rates.length ? '<p class="hint">Rates are in the announcement / prospectus.</p>' : ''}
+    ${f.interest?.length ? `<table class="ca-rates"><thead><tr><th>Type</th><th>Years</th><th>Rate</th><th>Paid</th><th>AER</th></tr></thead><tbody>${f.interest.map((i) => `<tr><td>${esc(i.type || '—')}${i.fixed === false ? ' <small>floating</small>' : ''}</td><td>${i.tenure ?? '—'}</td><td><b>${i.rate}%</b></td><td>${esc(i.freq || '—')}</td><td>${i.aer ? `${i.aer}%` : '—'}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${f.rating ? `<p class="hint" style="margin:0">Rating: <b>${esc(f.rating)}</b></p>` : ''}
+    ${!f.rates.length ? `<p class="hint">${f.annIds.some((id) => reading.has(id)) ? '⏳ Reading the announcement…' : 'Rates are in the announcement / prospectus.'}</p>` : ''}
+    ${aiNote(f)}
     <div class="row-inline wrap-gap">
       <a class="btn sm" href="${esc(f.link)}" target="_blank" rel="noopener">Open announcement ↗</a>
       ${f.rates.length ? `<button class="btn sm ghost" type="button" data-deb-calc='${esc(JSON.stringify({ rate: f.rates[0] }))}'>🧮 Interest calculator</button>` : ''}
@@ -237,7 +283,7 @@ function debCard(f, raw) {
   </article>`;
 }
 
-function render() {
+function render(fetchMore = true) {
   const el = $('#caList');
   if (!el) return;
   document.querySelectorAll('[data-catab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.catab === tab)));
@@ -245,7 +291,7 @@ function render() {
   if (!data) { el.innerHTML = `<div class="empty">${esc(failed || 'Tap Refresh to load rights issues and debentures.')}</div>`; return; }
   const mine = held();
   const raw = tab === 'rights' ? data.rights : data.debentures;
-  const items = tidy(raw.map((r) => ({ ...(tab === 'rights' ? rightsFacts(r) : debentureFacts(r)), raw: r })));
+  const items = tidy(raw.map((r) => ({ ...(tab === 'rights' ? rightsFacts(r) : debentureFacts(r)), raw: r }))).map(withDetails);
   window.__caDebug = items; // handy when checking CSE field names
   if (!items.length) {
     el.innerHTML = `<div class="empty">No ${tab === 'rights' ? 'rights issues' : 'debenture issues'} listed by CSE right now.</div>`;
@@ -254,6 +300,7 @@ function render() {
   // Your shares first for rights.
   if (tab === 'rights') items.sort((a, b) => Number(!!mine.get((b.symbol || '').split('.')[0])) - Number(!!mine.get((a.symbol || '').split('.')[0])));
   el.innerHTML = `<div class="ca-grid">${items.map((f) => (tab === 'rights' ? rightsCard(f, null, mine) : debCard(f, null))).join('')}</div>`;
+  if (fetchMore) readMissing(items);
 }
 
 export async function loadCorporate(force = false) {
