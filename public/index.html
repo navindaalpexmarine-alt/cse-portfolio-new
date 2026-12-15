@@ -419,6 +419,21 @@
       <div class="legend">Official cash-dividend table: <a href="https://www.cse.lk/announcements/?category=CASH+DIVIDEND" target="_blank" rel="noopener">CSE Cash Dividend</a> · History: <a href="https://stockdividends.iamsupun.com/stocks/" target="_blank" rel="noopener">stockdividends.iamsupun.com</a></div>
     </div>
 
+    <div class="panel" id="caPanel">
+      <div class="panel-head">
+        <h2>📢 Rights issues &amp; debenture issues</h2>
+        <div class="row-inline wrap-gap">
+          <div class="seg" role="tablist" aria-label="Show">
+            <button type="button" class="seg-btn" data-catab="rights" aria-pressed="true">Rights issues</button>
+            <button type="button" class="seg-btn" data-catab="debentures" aria-pressed="false">Debentures</button>
+          </div>
+          <button class="btn sm" type="button" id="caRefresh">↻ Refresh</button>
+        </div>
+      </div>
+      <p class="hint" style="margin:0 0 10px">Live from CSE: ratio, issue price and key dates for rights; interest rate, tenure and issue dates for debentures. Your shares are marked. Always check the official announcement before you act. <a href="/guides/rights-issues-explained">Rights guide</a> · <a href="/guides/debentures-explained">Debentures guide</a></p>
+      <div id="caList"><div class="empty">Loading…</div></div>
+    </div>
+
     <div class="summary" id="divSummary"></div>
     <div data-prohint="divcal" data-needs="holdings" data-text="See your dividend income month by month, plus a yearly tax &amp; dividend report" data-feature="Dividend income calendar &amp; tax report"></div>
     <div class="calc-grid">

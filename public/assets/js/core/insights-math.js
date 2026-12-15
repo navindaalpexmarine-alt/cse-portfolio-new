@@ -169,3 +169,23 @@ export function whatIf(amount, buy, now, ratePct = 1.12) {
   const value = shares * now * (1 - c);
   return { shares, spent, value, pl: value - spent, plPct: spent ? ((value - spent) / spent) * 100 : 0 };
 }
+
+/**
+ * Debenture (fixed rate) income. rate % a year, paid `freq` times a year, for `years`.
+ * WHT % is taken from each interest payment. AER = (1 + r/n)^n − 1 if the interest is reinvested.
+ */
+export function debentureIncome({ amount, rate, years, freq = 1, wht = 0 }) {
+  const P = Number(amount), r = Number(rate) / 100, n = Number(freq), y = Number(years), w = Math.min(100, Math.max(0, Number(wht) || 0)) / 100;
+  if (!(P > 0) || !(r > 0) || !(n > 0) || !(y > 0)) return null;
+  const perPayment = (P * r) / n;
+  const perYear = P * r;
+  const total = perYear * y;
+  return {
+    perPayment, perPaymentNet: perPayment * (1 - w),
+    perYear, perYearNet: perYear * (1 - w),
+    total, totalNet: total * (1 - w),
+    payments: Math.round(n * y),
+    aer: (Math.pow(1 + r / n, n) - 1) * 100,
+    back: P + total * (1 - w),
+  };
+}

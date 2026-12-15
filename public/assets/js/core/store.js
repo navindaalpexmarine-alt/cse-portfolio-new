@@ -151,13 +151,14 @@ const sanitizePortfolios = (list) => {
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const sanitizeAsset = (a = {}) => ({
   id: String(a.id || Math.random().toString(36).slice(2, 10)).slice(0, 20),
-  type: ['FD', 'T-bill', 'T-bond', 'Savings', 'Unit trust', 'Gold', 'Other'].includes(a.type) ? a.type : 'Other',
+  type: ['FD', 'T-bill', 'T-bond', 'Debenture', 'Savings', 'Unit trust', 'Gold', 'Other'].includes(a.type) ? a.type : 'Other',
   name: String(a.name || '').replace(/[<>]/g, '').slice(0, 60),
   amount: Math.max(0, Number(a.amount) || 0),
   rate: Math.min(100, Math.max(0, Number(a.rate) || 0)),
   start: ISO.test(a.start) ? a.start : '',
   maturity: ISO.test(a.maturity) ? a.maturity : '',
   value: Math.max(0, Number(a.value) || 0),
+  freq: [1, 2, 4, 12].includes(Number(a.freq)) ? Number(a.freq) : 0, // debenture interest payments a year
   note: String(a.note || '').replace(/[<>]/g, '').slice(0, 120),
 });
 const sanitizeMargin = (m = {}) => ({

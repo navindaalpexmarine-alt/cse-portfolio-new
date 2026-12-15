@@ -31,15 +31,46 @@ const store = { get: (k) => { try { return localStorage.getItem(k); } catch { re
  * Pure maths (exported for tests)
  * ===================================================================== */
 
-export const ASSET_TYPES = ['FD', 'T-bill', 'T-bond', 'Savings', 'Unit trust', 'Gold', 'Other'];
+export const ASSET_TYPES = ['FD', 'T-bill', 'T-bond', 'Debenture', 'Savings', 'Unit trust', 'Gold', 'Other'];
 const MARKET_VALUED = new Set(['Unit trust', 'Gold', 'Other']);
 
 /** Value of one investment today: simple interest up to maturity, or the value the user entered. */
 export function assetValue(a, today = todayISO()) {
   if (MARKET_VALUED.has(a.type)) return a.value || a.amount;
+  if (a.type === 'Debenture' && a.freq && a.rate && a.start) {
+    // Interest is paid out: value = face amount + interest built up since the last payment.
+    const end = a.maturity && a.maturity < today ? a.maturity : today;
+    const last = nextCoupon(a, end, true) || a.start;
+    return a.amount * (1 + (a.rate / 100) * (daysBetween(last, end) / 365));
+  }
   if (!a.start || !a.rate) return a.amount;
   const end = a.maturity && a.maturity < today ? a.maturity : today;
   return a.amount * (1 + (a.rate / 100) * (daysBetween(a.start, end) / 365));
+}
+
+const addMonthsISO = (iso, m) => {
+  const [y, mo, d] = iso.split('-').map(Number);
+  const t = new Date(Date.UTC(y, mo - 1 + m, 1));
+  const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  t.setUTCDate(Math.min(d, last));
+  return t.toISOString().slice(0, 10);
+};
+
+/**
+ * Debenture interest dates: every 12/freq months from the start date until maturity.
+ * Returns the next payment date after `today` (or, with `previous`, the last one on/before it).
+ */
+export function nextCoupon(a, today = todayISO(), previous = false) {
+  if (a.type !== 'Debenture' || !a.freq || !a.start) return null;
+  const step = 12 / a.freq;
+  let prev = null;
+  for (let k = 1; k <= a.freq * 40; k++) {
+    const d = addMonthsISO(a.start, step * k);
+    if (a.maturity && d > a.maturity) break;
+    if (d > today) return previous ? prev : d;
+    prev = d;
+  }
+  return previous ? prev : null;
 }
 
 /** Margin loan: balance now, posted interest, estimated unposted interest since the last posting. */
@@ -87,7 +118,7 @@ export function wealthCards() {
       <div id="crOut"></div>`)
     + box('proDeal', '👔', 'Director dealings', 'When directors buy or sell shares of a company you hold or watch, the CSE publishes a "Dealings by Directors" announcement. Here they are in one place.', `
       <div id="ddOut"></div>`)
-    + box('proWorth', '💼', 'Net worth', 'Your shares plus FDs, T-bills, T-bonds, savings, unit trusts and gold in one place. Maturity reminders in the app and in your daily e-mail.', `
+    + box('proWorth', '💼', 'Net worth', 'Your shares plus FDs, T-bills, T-bonds, debentures, savings, unit trusts and gold in one place. Interest and maturity reminders in the app and in your daily e-mail.', `
       <div id="nwOut"></div>
       <details class="pro-add"><summary>+ Add an investment</summary>
         <form class="pro-form" id="nwForm" autocomplete="off">
@@ -97,6 +128,7 @@ export function wealthCards() {
           <label class="nw-int">Interest / yield % a year<input id="nwRate" type="number" min="0" max="100" step="0.01"></label>
           <label class="nw-int">Start date<input id="nwStart" type="date"></label>
           <label class="nw-int">Maturity date<input id="nwMat" type="date"></label>
+          <label class="nw-deb" hidden>Interest paid<select id="nwFreq" class="select"><option value="12">Monthly</option><option value="4">Quarterly</option><option value="2">Every 6 months</option><option value="1" selected>Yearly</option></select></label>
           <label class="nw-val" hidden>Value today (Rs)<input id="nwVal" type="number" min="0" step="0.01"></label>
           <button class="btn primary" type="submit">Add</button>
         </form>
@@ -221,26 +253,29 @@ function renderWorth() {
   const gross = [...byType.values()].reduce((s, v) => s + v, 0);
   const debt = loan.balance + loan.estimate;
   const soon = rows.filter((r) => r.days != null && r.days >= 0 && r.days <= 30).sort((a, b) => a.days - b.days);
+  const coupons = rows.map((r) => ({ r, d: nextCoupon(r, today) })).filter((x) => x.d && daysBetween(today, x.d) <= 14);
   out.innerHTML = `
     <div class="pro-sum">
       <div><span>Net worth</span><b class="${tone(gross - debt)}">${rs(gross - debt)}</b></div>
       <div><span>Investments</span><b>${rs(gross)}</b></div>
       <div><span>Margin loan</span><b>${debt ? `−${rs(debt)}` : '—'}</b></div>
     </div>
+    ${coupons.length ? `<div class="prem-status ok">💰 ${coupons.map(({ r, d }) => `<b>${esc(r.name || 'Debenture')}</b> interest about ${rs((r.amount * r.rate) / 100 / r.freq)} on ${esc(d)}`).join(' · ')}</div>` : ''}
     ${soon.length ? `<div class="prem-status wait">⏰ ${soon.map((r) => `<b>${esc(r.name || r.type)}</b> matures ${r.days === 0 ? 'today' : `in ${r.days} day${r.days === 1 ? '' : 's'}`} (${esc(r.maturity)})`).join(' · ')}</div>` : ''}
     <div class="rk-cols"><div><h4>By type</h4>${[...byType.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
       .map(([k, v]) => `<div class="rk-bar"><span>${esc(k)}</span><div><i style="width:${gross ? ((v / gross) * 100).toFixed(1) : 0}%"></i></div><b>${gross ? ((v / gross) * 100).toFixed(1) : 0}%</b></div>`).join('')}</div>
     <div><h4>Your investments</h4>${rows.length ? `<ul class="alert-list pro-list">${rows.sort((a, b) => (a.maturity || '9').localeCompare(b.maturity || '9')).map((r) => `
-      <li data-asset="${esc(r.id)}"><span><b>${esc(r.name || r.type)}</b> <span class="t-muted">${esc(r.type)}${r.rate && !MARKET_VALUED.has(r.type) ? ` · ${fmt(r.rate)}%` : ''}${r.maturity ? ` · ${r.days < 0 ? 'matured' : 'matures'} ${esc(r.maturity)}` : ''}</span><br>
+      <li data-asset="${esc(r.id)}"><span><b>${esc(r.name || r.type)}</b> <span class="t-muted">${esc(r.type)}${r.rate && !MARKET_VALUED.has(r.type) ? ` · ${fmt(r.rate)}%` : ''}${r.maturity ? ` · ${r.days < 0 ? 'matured' : 'matures'} ${esc(r.maturity)}` : ''}${nextCoupon(r, today) ? ` · next interest ${esc(nextCoupon(r, today))}` : ''}</span><br>
       <span class="t-muted">invested ${rs(r.amount)} → now</span> <b>${rs(r.now)}</b></span>
       <button class="w-del" type="button" data-asset-del aria-label="Delete">×</button></li>`).join('')}</ul>` : '<p class="t-muted">Add your FDs, T-bills, unit trusts or gold below.</p>'}</div></div>
-    <p class="hint">FD, T-bill, T-bond and savings values use simple interest from the start date up to today (or maturity). Unit trusts, gold and other use the value you enter. Shares include all your portfolios.</p>`;
+    <p class="hint">FD, T-bill, T-bond and savings values use simple interest from the start date up to today (or maturity). Debentures: amount plus interest built up since the last interest payment. Unit trusts, gold and other use the value you enter. Shares include all your portfolios.</p>`;
 }
 
 function nwMode() {
   const mv = MARKET_VALUED.has($('#nwType').value);
   document.querySelectorAll('#nwForm .nw-int').forEach((el) => { el.hidden = mv && el.querySelector('#nwMat') == null; });
   document.querySelectorAll('#nwForm .nw-val').forEach((el) => { el.hidden = !mv; });
+  document.querySelectorAll('#nwForm .nw-deb').forEach((el) => { el.hidden = $('#nwType').value !== 'Debenture'; });
 }
 
 function addAsset(e) {
@@ -251,7 +286,7 @@ function addAsset(e) {
   if (!(amount > 0)) return;
   state.assets.push({ id: Math.random().toString(36).slice(2, 10), type: $('#nwType').value, name: $('#nwName').value.trim().slice(0, 60),
     amount, rate: Number($('#nwRate').value) || 0, start: $('#nwStart').value || todayISO(), maturity: $('#nwMat').value || '',
-    value: Number($('#nwVal').value) || 0, note: '' });
+    value: Number($('#nwVal').value) || 0, freq: $('#nwType').value === 'Debenture' ? Number($('#nwFreq').value) : 0, note: '' });
   commit('assets');
   e.target.reset();
   nwMode();

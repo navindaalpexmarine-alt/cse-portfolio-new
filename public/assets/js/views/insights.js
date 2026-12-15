@@ -15,7 +15,7 @@ import { parseDate } from '../core/dates.js';
 import { $, cssVar, esc, fmt, fmtInt } from '../core/utils.js';
 import { emptyHtml, toast } from '../core/ui.js';
 import { drawQr } from '../core/qr.js';
-import { compareWithAspi, healthScore, monthsUntil, projectValue, requiredMonthly, rightsIssue, snowball, whatIf } from '../core/insights-math.js';
+import { compareWithAspi, debentureIncome, healthScore, monthsUntil, projectValue, requiredMonthly, rightsIssue, snowball, whatIf } from '../core/insights-math.js';
 
 const ALERT_KEY = 'cseChat.alerts.v1'; // shared with the chatbot, which fires them on price refresh
 const charts = {};
@@ -518,6 +518,42 @@ function renderRights() {
 }
 
 /* =====================================================================
+ * 🏛️ Debenture interest calculator
+ * ===================================================================== */
+function debCard() {
+  return card('insDeb', '🏛️', 'Debenture interest calculator', 'income after tax', `
+    <div class="ins-form">
+      ${field('dbAmount', 'Amount you invest (Rs)', 'type="number" min="0" step="1000" value="100000"')}
+      ${field('dbRate', 'Interest rate % a year', 'type="number" min="0" max="40" step="0.05" placeholder="e.g. 11.5"')}
+      ${field('dbYears', 'Tenure (years)', 'type="number" min="0.25" max="30" step="0.25" value="5"')}
+      <label class="ins-field" for="dbFreq"><span>Interest paid</span><select id="dbFreq" class="select"><option value="12">Monthly</option><option value="4">Quarterly</option><option value="2">Every 6 months</option><option value="1" selected>Yearly</option></select></label>
+      ${field('dbWht', 'Tax taken from interest (WHT %)', 'type="number" min="0" max="50" step="0.5" value="10"', '10% since April 2025 · check the prospectus')}
+      ${field('dbFd', 'Compare with FD rate % (optional)', `type="number" min="0" max="40" step="0.05" value="${state.settings.fdRate || ''}"`)}
+    </div>
+    <div class="ins-out" id="dbOut"></div>`);
+}
+
+function renderDeb() {
+  const out = $('#dbOut');
+  if (!out) return;
+  const v = (id) => Number($(id)?.value);
+  const d = debentureIncome({ amount: v('#dbAmount'), rate: v('#dbRate'), years: v('#dbYears'), freq: v('#dbFreq'), wht: v('#dbWht') });
+  if (!d) { out.innerHTML = emptyHtml('Enter the amount and the interest rate from the debenture announcement.', true); return; }
+  const freqName = { 12: 'month', 4: 'quarter', 2: '6 months', 1: 'year' }[v('#dbFreq')] || 'payment';
+  const fd = v('#dbFd');
+  const fdYear = fd > 0 ? v('#dbAmount') * fd / 100 * (1 - v('#dbWht') / 100) : 0;
+  out.innerHTML = `
+    <div class="metric-grid">
+      <div class="metric"><div class="m-label">Each ${freqName}</div><div class="m-val t-gold">${rs(d.perPaymentNet)}</div><div class="m-hint">${rs(d.perPayment)} before tax</div></div>
+      <div class="metric"><div class="m-label">Each year</div><div class="m-val">${rs(d.perYearNet)}</div><div class="m-hint">after ${v('#dbWht') || 0}% WHT</div></div>
+      <div class="metric"><div class="m-label">Total interest (${v('#dbYears')} yrs)</div><div class="m-val">${rs(d.totalNet)}</div><div class="m-hint">${d.payments} payments</div></div>
+      <div class="metric"><div class="m-label">Effective rate (AER)</div><div class="m-val">${d.aer.toFixed(2)}%</div><div class="m-hint">if each payment is reinvested</div></div>
+    </div>
+    <div class="legend">At maturity you get your Rs ${fmt(v('#dbAmount'))} back, so in total about <b>${rs(d.back)}</b>.${fd > 0 ? ` An FD at ${fd}% would pay about <b>${rs(fdYear)}</b> a year after the same tax, so the debenture pays <b class="${d.perYearNet >= fdYear ? 't-pos' : 't-neg'}">${d.perYearNet >= fdYear ? '+' : '−'}${rs(Math.abs(d.perYearNet - fdYear))}</b> ${d.perYearNet >= fdYear ? 'more' : 'less'} a year.` : ''}
+      Debentures are not covered by the deposit insurance that protects bank deposits, and listed ones can be sold on the CSE before maturity at the market price. Not investment advice.</div>`;
+}
+
+/* =====================================================================
  * 📤 Share card (canvas) — with a QR code that opens the site
  * ===================================================================== */
 const SHARE_URL = () => (location.protocol === 'https:' ? `${location.origin}/` : 'https://cse-portfolio-new.vercel.app/');
@@ -631,6 +667,7 @@ function build() {
       <button type="button" class="news-chip" data-hf="watch" aria-pressed="false">Watchlist</button></div><div class="ins-out" id="heatOut"></div>`),
     whatIfCard(),
     rightsCard(),
+    debCard(),
     card('insShare', '📤', 'Share card', 'WhatsApp · Facebook', `<label class="ins-check"><input type="checkbox" id="shareAmounts"> Show rupee amounts (off = % only, safer to share)</label>
       <div class="ins-out" id="shareOut"></div><div class="panel-actions"><button class="btn primary" type="button" id="shareBtn">📤 Share / download image</button></div>`),
   ].join('');
@@ -689,6 +726,7 @@ function build() {
   $('#whatIfForm').addEventListener('submit', (e) => { e.preventDefault(); runWhatIf(); });
 
   ['#riPrice', '#riSub', '#riA', '#riB', '#riHeld'].forEach((id) => $(id).addEventListener('input', renderRights));
+  ['#dbAmount', '#dbRate', '#dbYears', '#dbFreq', '#dbWht', '#dbFd'].forEach((id) => { $(id).addEventListener('input', renderDeb); $(id).addEventListener('change', renderDeb); });
   $('#riSym').addEventListener('change', (e) => {
     let sym = String(e.target.value || '').trim().toUpperCase();
     const hit = state.market.find((x) => x.symbol === sym) || state.market.find((x) => x.symbol.startsWith(sym + '.'));
@@ -729,6 +767,7 @@ export async function show() {
   renderLive();
   renderSnow();
   renderRights();
+  renderDeb();
   renderHeat();
   ensureMarketSymbols(false).catch(() => {});
 }

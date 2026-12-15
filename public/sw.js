@@ -10,7 +10,7 @@
  *
  * Bump VERSION when the precache list changes.
  */
-const VERSION = 'v3.17.0';
+const VERSION = 'v3.18.0';
 const CACHE = `cse-portfolio-${VERSION}`;
 
 const SHELL = [
@@ -41,6 +41,7 @@ const SHELL = [
   'assets/js/core/today.js',
   'assets/js/core/push.js',
   'assets/js/core/prohints.js',
+  'assets/js/core/corporate.js',
   'assets/js/data/reference.js',
   'assets/js/views/auth.js',
   'assets/js/views/calculator.js',

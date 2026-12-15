@@ -1480,3 +1480,22 @@ body.is-pro .pro-hint { display: none; }
   background: var(--panel); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.22); animation: nudge-in .3s ease-out; }
 .pro-hint-flash .pro-hint { margin: 0; }
 @media (min-width: 900px) { .pro-hint-flash { bottom: 20px; right: 12px; } }
+
+/* ---------- Rights issues & debentures ---------- */
+.ca-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.ca-card { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; align-content: start; min-width: 0; background: var(--panel); }
+.ca-card.mine { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.ca-card header { font-size: 15px; overflow-wrap: anywhere; }
+.ca-facts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ca-facts span { display: grid; padding: 6px 10px; border-radius: 10px; background: var(--panel-2, rgba(127,127,127,.06)); border: 1px solid var(--line); }
+.ca-facts small { font-size: 11px; color: var(--muted); }
+.ca-facts b { font-family: var(--font-mono); font-size: 14px; }
+.ca-dates { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 13px; }
+.ca-dates li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--line); padding: 2px 0; }
+.ca-dates span { color: var(--muted); }
+.ca-you { margin: 0; font-size: 13.5px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--gold) 12%, transparent); }
+.ca-more summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
+.ca-more dl { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr); gap: 3px 10px; margin: 8px 0 0; font-size: 12.5px; }
+.ca-more dt { color: var(--muted); overflow-wrap: anywhere; }
+.ca-more dd { margin: 0; overflow-wrap: anywhere; }
+.badge.new { background: var(--pos); color: #fff; }
