@@ -10,7 +10,7 @@
  *
  * Bump VERSION when the precache list changes.
  */
-const VERSION = 'v3.19.3';
+const VERSION = 'v3.19.4';
 const CACHE = `cse-portfolio-${VERSION}`;
 
 const SHELL = [
