@@ -303,9 +303,10 @@ async function check(e) {
   const live = state.priceMap[sym] || {};
   const price = Number(i.lastTradedPrice ?? i.price ?? i.closingPrice) || live.price || pts.at(-1)?.p || 0;
   const mapSector = sectorOf(sym);
-  const sector = ex?.group || ex?.sector || mapSector;
+  const ownKnown = mapSector !== 'Other';
+  const sector = ownKnown ? mapSector : (ex?.group || ex?.sector || mapSector);
   const inMarket = new Set(state.market.map((m) => baseSym(m.symbol)));
-  const peerBases = (ex?.peers?.length ? ex.peers : state.market.filter((m) => mapSector !== 'Other' && sectorOf(m.symbol) === mapSector).map((m) => baseSym(m.symbol)))
+  const peerBases = (!ownKnown && ex?.peers?.length ? ex.peers : state.market.filter((m) => mapSector !== 'Other' && sectorOf(m.symbol) === mapSector).map((m) => baseSym(m.symbol)))
     .filter((b) => b !== base && inMarket.has(b));
   const ann = (appr?.approvedAnnouncements || []).filter((a) => baseSym(a.symbol) === base)
     .map((a) => ({ title: [a.announcementCategory, a.type].filter(Boolean).join(' · ') || 'Announcement', date: parseDate(a.dateOfAnnouncement || a.createdDate), dealing: /dealing/i.test(`${a.announcementCategory} ${a.type}`) }));
@@ -316,7 +317,7 @@ async function check(e) {
   current = {
     sym, base, name: i.name || live.name || base, price, chg: Number(i.changePercentage ?? live.changePct) || 0, sector, fin: FIN_SECTORS.test(sector),
     cap: Number(i.marketCap) || live.cap || 0, turnover: live.turnover, volume: live.volume,
-    peerBases, groupPE: ex?.groupPE ?? null, groupPB: ex?.groupPB ?? null, gics: !!ex?.group, exReps,
+    peerBases, groupPE: ownKnown ? null : ex?.groupPE ?? null, groupPB: ownKnown ? null : ex?.groupPB ?? null, gics: !ownKnown && !!ex?.group, exReps,
     beta: Number(info.reqSymbolBetaInfo?.triASIBetaValue) || null,
     pts, tech: technicals(pts), down: downYears(pts),
     perf1m: perfSince(pts, 30), perf3m: perfSince(pts, 91), perf6m: perfSince(pts, 182), perf1y: perfSince(pts, 365), perf3y: perfSince(pts, 1095), perf5y: perfSince(pts, 1820),
