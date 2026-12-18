@@ -6,6 +6,7 @@
  * (requirePremium opens the upgrade dialog). Tools only: no advice,
  * no recommendations, no target prices.
  */
+import { checkCard, initCheck } from './pro-check.js';
 import { enablePush, pushEnabled } from '../core/push.js';
 import { commit, onChange, state } from '../core/store.js';
 import { baseSym, computeRow, normalizeSymbol, sectorOf } from '../core/finance.js';
@@ -164,6 +165,7 @@ function skeleton() {
         <div id="paList"></div>
         <div class="row-inline wrap-gap" style="margin:10px 0 0"><button class="btn ghost sm" type="button" id="paNotify"></button></div>`)}
       ${screenerCards()}
+      ${checkCard()}
       ${companyCards()}
       ${wealthCards()}
       ${more.early}
@@ -625,6 +627,7 @@ export function init() {
   initTools();
   initWealth();
   initCompany();
+  initCheck();
   initScreener();
   $('#proRoot .ins-jump').addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#pro"]');
