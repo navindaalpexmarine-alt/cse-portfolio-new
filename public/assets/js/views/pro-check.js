@@ -100,7 +100,7 @@ const sec = (n, icon, title, body) => `<section class="ck-sec" id="ck${n}"><h4><
 function glance(c) {
   const f = c.f;
   const items = [
-    ['1', 'Profit', f?.profit ? `${f.profit.now >= 0 ? 'Profit' : 'Loss'} of ${big(f.profit.now)} (${esc(f.period || 'latest period')})${f.profit.growth != null ? `, ${pc(f.profit.growth)} vs last year` : ''}` : c.reportState],
+    ['1', 'Profit', f?.profit ? `${f.profit.now >= 0 ? 'Profit' : 'Loss'} of ${big(f.profit.now)} (${esc(f.period || 'latest period')})${f.profit.growth != null ? `, ${pc(f.profit.growth)} vs last year` : ''}` : f ? 'Not found in the report summary' : c.reportState],
     ['1', 'Debt', f ? (c.fin ? 'Bank / finance company: debt ratios work differently, see section 1' : f.debtToEquity != null ? `Debt-to-equity ${x2(f.debtToEquity)}` : f.liabToEquity != null ? `Liabilities-to-equity ${x2(f.liabToEquity)}` : 'Not in the report summary') : '—'],
     ['2', 'Valuation', f?.pe != null || f?.pb != null ? `P/E ${x2(f?.pe, 1)} · P/B ${x2(f?.pb)}${c.peerMed?.pe != null ? ` · peers' median P/E ${x2(c.peerMed.pe, 1)}` : c.groupPE != null ? ` · industry group P/E ${x2(c.groupPE, 1)}` : ''}` : 'Needs the report figures'],
     ['4', 'Performance', `6 months ${pc(c.perf6m)} · 1 year ${pc(c.perf1y)}${c.perf3y != null ? ` · 3 years ${pc(c.perf3y)}` : ''}`],
