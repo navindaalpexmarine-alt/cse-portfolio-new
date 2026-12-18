@@ -103,7 +103,7 @@ function glance(c) {
     ['1', 'Profit', f?.profit ? `${f.profit.now >= 0 ? 'Profit' : 'Loss'} of ${big(f.profit.now)} (${esc(f.period || 'latest period')})${f.profit.growth != null ? `, ${pc(f.profit.growth)} vs last year` : ''}` : c.reportState],
     ['1', 'Debt', f ? (c.fin ? 'Bank / finance company: debt ratios work differently, see section 1' : f.debtToEquity != null ? `Debt-to-equity ${x2(f.debtToEquity)}` : f.liabToEquity != null ? `Liabilities-to-equity ${x2(f.liabToEquity)}` : 'Not in the report summary') : '—'],
     ['2', 'Valuation', f?.pe != null || f?.pb != null ? `P/E ${x2(f?.pe, 1)} · P/B ${x2(f?.pb)}${c.peerMed?.pe != null ? ` · peers' median P/E ${x2(c.peerMed.pe, 1)}` : c.groupPE != null ? ` · industry group P/E ${x2(c.groupPE, 1)}` : ''}` : 'Needs the report figures'],
-    ['4', 'Performance', `1 year ${pc(c.perf1y)} · 3 years ${pc(c.perf3y)}`],
+    ['4', 'Performance', `6 months ${pc(c.perf6m)} · 1 year ${pc(c.perf1y)}${c.perf3y != null ? ` · 3 years ${pc(c.perf3y)}` : ''}`],
     ['5', 'Risk', `${c.beta ? `Beta ${c.beta.toFixed(2)} · ` : ''}${c.tech?.maxDrop != null ? `biggest fall in a year ${pc(c.tech.maxDrop)}` : ''}`],
     ['6', 'Chart', c.tech?.ma200 ? `Price is ${c.price >= c.tech.ma200 ? 'above' : 'below'} its 200-day average (${fmt(c.tech.ma200)})` : '—'],
   ];
@@ -173,7 +173,7 @@ function newsSection(c) {
     return t.includes(c.base) || (name.length > 3 && t.includes(name));
   }).slice(0, 6);
   return sec(4, '📰', 'Recent news & performance', `
-    <div class="co-perf">${[['1 month', c.perf1m], ['3 months', c.perf3m], ['1 year', c.perf1y], ['3 years', c.perf3y], ['5 years', c.perf5y]].map(([k, v]) => `<div><span>${k}</span><b class="${tone(v)}">${pc(v)}</b></div>`).join('')}</div>
+    <div class="co-perf">${[['1 month', c.perf1m], ['3 months', c.perf3m], ['6 months', c.perf6m], ['1 year', c.perf1y], ['3 years', c.perf3y], ['5 years', c.perf5y]].filter(([k, v]) => v != null || !/years/.test(k)).map(([k, v]) => `<div><span>${k}</span><b class="${tone(v)}">${pc(v)}</b></div>`).join('')}</div>
     <div class="pro-chart"><canvas id="ckChart" aria-label="Price with 50 and 200 day averages"></canvas></div>
     <div class="rk-cols">
       <div><h5>📢 CSE announcements</h5>${c.ann.length ? `<ul class="alert-list pro-list">${c.ann.slice(0, 6).map((a) => `<li><span>${esc(a.title)}</span><span class="t-muted">${dt(a.date)}</span></li>`).join('')}</ul>` : '<p class="t-muted">None recently.</p>'}</div>
@@ -188,7 +188,7 @@ function riskSection(c) {
       ${row('Beta vs ASPI', c.beta ? c.beta.toFixed(2) : '—', c.beta ? (c.beta > 1 ? 'has moved more than the market' : 'has moved less than the market') : '')}
       ${row('Price swings (1 year)', c.tech?.volatility != null ? `${x2(c.tech.volatility, 0)}% a year` : '—', 'annualised volatility')}
       ${row('Biggest fall in the last year', pc(c.tech?.maxDrop), 'from a high to a later low')}
-      ${row('1-year periods that ended lower', c.down != null ? `${x2(c.down, 0)}%` : '—', 'of all 1-year periods in the last 5 years')}
+      ${c.down != null ? row('1-year periods that ended lower', `${x2(c.down, 0)}%`, 'of all 1-year periods in the last 5 years') : ''}
     </div>
     <form class="pro-form ck-you" id="ckYou" autocomplete="off">
       <label>If I invest (Rs)<input id="ckAmt" type="number" min="0" step="1000" value="100000"></label>
@@ -219,7 +219,7 @@ function youHtml(c) {
   const lines = [];
   if (amt) lines.push(`After about Rs ${fmt(fee)} buying fees (${state.commissionRate}%), you would own about <b>${fmtInt(Math.floor((amt - fee) / c.price))}</b> shares.`);
   if (conc && pv <= 0) lines.push('You have no shares tracked in your portfolios yet, so this would be your whole share portfolio.');
-  else if (conc) lines.push(`This share would be <b>${x2(conc.share, 0)}%</b> of everything in your portfolios, and the ${esc(c.sector)} sector <b>${x2(conc.sector, 0)}%</b>.${conc.share > 25 ? ' That is a large part of your money in one company.' : ''}`);
+  else if (conc) lines.push(`This share would be <b>${x2(conc.share, conc.share < 10 ? 1 : 0)}%</b> of everything in your portfolios${c.peerBases.length && c.sector !== 'Other' ? `, and the ${esc(c.sector)} group <b>${x2(conc.sector, conc.sector < 10 ? 1 : 0)}%</b>` : ''}.${conc.share > 25 ? ' That is a large part of your money in one company.' : ''}`);
   if (drop != null && amt) lines.push(`If the price fell again like its biggest fall of the past year (${pc(drop)}), Rs ${fmt(amt)} would become about <b>Rs ${fmt(amt * (1 + drop / 100))}</b>.${Math.abs(drop) > ok ? ` That is more than the ${ok}% fall you said you can live with.` : ''}`);
   if (hz === 1) lines.push('Money you may need within a year is exposed to short-term price swings; share prices can stay low for long periods.');
   if (c.down != null && hz === 1) lines.push(`In the last 5 years, ${x2(c.down, 0)}% of 1-year periods for this share ended below where they started.`);
@@ -319,7 +319,7 @@ async function check(e) {
     peerBases, groupPE: ex?.groupPE ?? null, groupPB: ex?.groupPB ?? null, gics: !!ex?.group, exReps,
     beta: Number(info.reqSymbolBetaInfo?.triASIBetaValue) || null,
     pts, tech: technicals(pts), down: downYears(pts),
-    perf1m: perfSince(pts, 30), perf3m: perfSince(pts, 91), perf1y: perfSince(pts, 365), perf3y: perfSince(pts, 1095), perf5y: perfSince(pts, 1820),
+    perf1m: perfSince(pts, 30), perf3m: perfSince(pts, 91), perf6m: perfSince(pts, 182), perf1y: perfSince(pts, 365), perf3y: perfSince(pts, 1095), perf5y: perfSince(pts, 1820),
     ann: ann.filter((a) => !a.dealing), deal: ann.filter((a) => a.dealing).length,
     yield: dps12 && price ? (dps12 / price) * 100 : null,
     report, f: null, reportState: report ? '✨ Reading the latest report… (up to a minute the first time)' : 'No financial report for this company was found on the CSE for the last two years.',
