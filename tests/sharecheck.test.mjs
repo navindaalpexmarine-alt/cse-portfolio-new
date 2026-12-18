@@ -46,3 +46,10 @@ test('share check: technical and risk maths', () => {
   assert.equal(c.share, 25);
   assert.equal(c.sector, 37.5);
 });
+
+test('company extras: finds the list in any CSE wrapper', async () => {
+  const { listIn } = await import('../lib/companydata.js');
+  assert.deepEqual(listIn({ reqSectors: [{ id: 1 }] }), [{ id: 1 }]);
+  assert.deepEqual(listIn({ data: { items: [1, 2] } }), [1, 2]);
+  assert.deepEqual(listIn(null), []);
+});
